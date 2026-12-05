@@ -1018,6 +1018,84 @@ for code, texts in pairs(ALERT_TEXTS) do
   for key, value in pairs(texts) do target[key] = value end
 end
 
+-- Alerte de nouvelle version, page des options du jeu et menu des addons.
+local INTEGRATION_TEXTS = {
+  enUS = {
+    VERSION_NEWER     = "a new version is available on CurseForge (v%s, you have v%s).",
+    VERSION_STATUS    = "version %s - new version alert: %s",
+    VERSION_ON        = "|cff00ff00on|r",
+    VERSION_OFF       = "|cffff5555off|r",
+    HELP_VERSION      = "shows the version, turns the new version alert on or off",
+    SETTINGS_HINT     = "All settings are in the addon window. You can also open it with /poisonup.",
+    SETTINGS_OPEN     = "Open the options",
+    COMPARTMENT_CLICK = "Click: open the options",
+  },
+  frFR = {
+    VERSION_NEWER     = "une nouvelle version est disponible sur CurseForge (v%s, vous avez la v%s).",
+    VERSION_STATUS    = "version %s - alerte de nouvelle version : %s",
+    VERSION_ON        = "|cff00ff00activée|r",
+    VERSION_OFF       = "|cffff5555désactivée|r",
+    HELP_VERSION      = "affiche la version, active ou coupe l'alerte de nouvelle version",
+    SETTINGS_HINT     = "Tous les réglages sont dans la fenêtre de l'addon. Vous pouvez aussi l'ouvrir avec /poisonup.",
+    SETTINGS_OPEN     = "Ouvrir les options",
+    COMPARTMENT_CLICK = "Clic : ouvrir les options",
+  },
+  deDE = {
+    VERSION_NEWER     = "eine neue Version ist auf CurseForge verfügbar (v%s, du hast v%s).",
+    VERSION_STATUS    = "Version %s - Hinweis auf neue Version: %s",
+    VERSION_ON        = "|cff00ff00an|r",
+    VERSION_OFF       = "|cffff5555aus|r",
+    HELP_VERSION      = "zeigt die Version, schaltet den Hinweis auf neue Versionen an oder aus",
+    SETTINGS_HINT     = "Alle Einstellungen befinden sich im Fenster des Addons. Du kannst es auch mit /poisonup öffnen.",
+    SETTINGS_OPEN     = "Optionen öffnen",
+    COMPARTMENT_CLICK = "Klick: Optionen öffnen",
+  },
+  esES = {
+    VERSION_NEWER     = "hay una nueva versión disponible en CurseForge (v%s, tienes la v%s).",
+    VERSION_STATUS    = "versión %s - aviso de nueva versión: %s",
+    VERSION_ON        = "|cff00ff00activado|r",
+    VERSION_OFF       = "|cffff5555desactivado|r",
+    HELP_VERSION      = "muestra la versión, activa o desactiva el aviso de nueva versión",
+    SETTINGS_HINT     = "Todos los ajustes están en la ventana del addon. También puedes abrirla con /poisonup.",
+    SETTINGS_OPEN     = "Abrir las opciones",
+    COMPARTMENT_CLICK = "Clic: abrir las opciones",
+  },
+  itIT = {
+    VERSION_NEWER     = "è disponibile una nuova versione su CurseForge (v%s, hai la v%s).",
+    VERSION_STATUS    = "versione %s - avviso di nuova versione: %s",
+    VERSION_ON        = "|cff00ff00attivo|r",
+    VERSION_OFF       = "|cffff5555disattivato|r",
+    HELP_VERSION      = "mostra la versione, attiva o disattiva l'avviso di nuova versione",
+    SETTINGS_HINT     = "Tutte le impostazioni sono nella finestra dell'addon. Puoi aprirla anche con /poisonup.",
+    SETTINGS_OPEN     = "Apri le opzioni",
+    COMPARTMENT_CLICK = "Clic: apri le opzioni",
+  },
+  ptBR = {
+    VERSION_NEWER     = "uma nova versão está disponível no CurseForge (v%s, você tem a v%s).",
+    VERSION_STATUS    = "versão %s - alerta de nova versão: %s",
+    VERSION_ON        = "|cff00ff00ativado|r",
+    VERSION_OFF       = "|cffff5555desativado|r",
+    HELP_VERSION      = "mostra a versão, ativa ou desativa o alerta de nova versão",
+    SETTINGS_HINT     = "Todas as configurações estão na janela do addon. Você também pode abri-la com /poisonup.",
+    SETTINGS_OPEN     = "Abrir as opções",
+    COMPARTMENT_CLICK = "Clique: abrir as opções",
+  },
+  ruRU = {
+    VERSION_NEWER     = "на CurseForge доступна новая версия (v%s, у вас v%s).",
+    VERSION_STATUS    = "версия %s - оповещение о новой версии: %s",
+    VERSION_ON        = "|cff00ff00вкл.|r",
+    VERSION_OFF       = "|cffff5555выкл.|r",
+    HELP_VERSION      = "показывает версию, включает или выключает оповещение о новой версии",
+    SETTINGS_HINT     = "Все настройки находятся в окне аддона. Его также можно открыть командой /poisonup.",
+    SETTINGS_OPEN     = "Открыть настройки",
+    COMPARTMENT_CLICK = "Щелчок: открыть настройки",
+  },
+}
+for code, texts in pairs(INTEGRATION_TEXTS) do
+  local target = TABLES[code]
+  for key, value in pairs(texts) do target[key] = value end
+end
+
 -- La même table L est gardée et remplie sur place : tous les fichiers qui ont
 -- fait « local L = NS.L » voient la nouvelle langue.
 local L = setmetatable({}, { __index = function(_, key) return key end })

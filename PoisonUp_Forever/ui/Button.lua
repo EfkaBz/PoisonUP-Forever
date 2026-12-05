@@ -3,7 +3,8 @@
 --
 -- Une pastille ronde à anneau de bronze, dans le thème grimoire des options, que l'on
 -- pose où l'on veut sur l'interface ancré à UIParent,
--- avec en option un second bouton accroché à la mini-carte. Les deux ouvrent
+-- avec en option un second bouton accroché à la mini-carte, au look standard
+-- du jeu (rond doré, sans minuteurs ni halo). Les deux ouvrent
 -- la même barre de poisons ; l'onglet Menu décide duquel elle sort.
 
 local ADDON_NAME, NS = ...
@@ -60,6 +61,26 @@ local function DressRoundButton(button, size)
   button:ApplySize(size)
 end
 
+-- Bouton de mini-carte : le look standard du jeu, rond doré, rien d'autre.
+-- 31x31, icône 20x20, bordure de suivi 53x53 et surbrillance de zoom.
+local function DressMinimapButton(button)
+  button:SetSize(31, 31)
+  button:RegisterForClicks("AnyDown", "AnyUp")
+  button:RegisterForDrag("LeftButton")
+
+  button.icon = button:CreateTexture(nil, "BACKGROUND")
+  button.icon:SetTexture(NS.ICON)
+  button.icon:SetSize(20, 20)
+  button.icon:SetPoint("TOPLEFT", 7, -5)
+
+  local border = button:CreateTexture(nil, "OVERLAY")
+  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetSize(53, 53)
+  border:SetPoint("TOPLEFT")
+
+  button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+end
+
 local function Tooltip(button, title)
   GameTooltip:SetOwner(button, "ANCHOR_LEFT")
   GameTooltip:AddLine(title .. " |cff888888v" .. NS.VERSION .. "|r")
@@ -85,12 +106,12 @@ local function AttachClicks(button, movable)
   end)
 
   button:SetScript("OnEnter", function(self)
-    self:HoverGlow(true)
+    if self.HoverGlow then self:HoverGlow(true) end
     Tooltip(self, L.TITLE)
     if NS.DB().menuOnHover then NS.OpenMenu() end
   end)
   button:SetScript("OnLeave", function(self)
-    self:HoverGlow(false)
+    if self.HoverGlow then self:HoverGlow(false) end
     GameTooltip:Hide()
     NS.ScheduleAutoClose()
   end)
@@ -154,7 +175,7 @@ if not minimap then
 end
 minimap:SetFrameStrata("MEDIUM")
 minimap:SetFrameLevel(8)
-DressRoundButton(minimap, 31)
+DressMinimapButton(minimap)
 AttachClicks(minimap, false)
 NS.minimapButton = minimap
 
@@ -194,7 +215,8 @@ end
 function NS.UpdateTimers()
   local db = NS.DB()
   local state = NS.enchantState or NS.WeaponEnchants()
-  for _, button in ipairs({ free, minimap }) do
+  -- Le bouton de mini-carte reste standard : pas de minuteurs dessus.
+  for _, button in ipairs({ free }) do
     if not db.showTimer or not NS.IsEnabled() then
       button.mhTime:SetText("")
       button.ohTime:SetText("")
@@ -212,7 +234,9 @@ end
 local flashTicker
 function NS.FlashButton()
   if flashTicker then return end
-  local target = free:IsShown() and free or minimap
+  -- Seul le bouton libre a un halo : le bouton de mini-carte reste standard.
+  if not free:IsShown() then return end
+  local target = free
   target.glow:Show()
   local step = 0
   flashTicker = C_Timer.NewTicker(0.25, function(ticker)
@@ -294,6 +318,7 @@ function NS.Boot()
     -- donc jamais avec les réglages du joueur.
     { "placement des carrés", NS.UpdateIndicatorLayout },
     { "carrés d'arme", NS.UpdateIndicators },
+    { "alerte de version", NS.InitVersion },
   }) do
     if type(step[2]) == "function" then
       local ok, err = pcall(step[2])

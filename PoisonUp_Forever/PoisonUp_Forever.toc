@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: PoisonUp (Forever)
 ## Author: Daeler
-## Version: 2.0.12
+## Version: 2.0.13
 ## SavedVariables: PoisonUpDB_Forever
 ## SavedVariablesPerCharacter: PoisonUpCharDB_Forever
 ## IconTexture: Interface\AddOns\PoisonUp_Forever\data\poisonup_icon
@@ -18,6 +18,7 @@ locale\Locale.lua
 core\Compat.lua
 core\Poisons.lua
 core\Core.lua
+core\Version.lua
 
 # --- Interface --------------------------------------------------------------
 # Frames.xml declare les boutons securises. Il doit etre charge avant le Lua

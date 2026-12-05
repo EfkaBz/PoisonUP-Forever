@@ -45,6 +45,7 @@ You can use `/poisonup` or `/pup`.
 | `/pup sets` | Print your poison sets |
 | `/pup clearsets` | Clear every poison set |
 | `/pup status` | Print what PoisonUp sees in your bags and on your weapons |
+| `/pup version [on/off]` | Print your version, turn the new version alert on or off |
 
 ### Copyright
 
@@ -84,6 +85,7 @@ Vous pouvez utiliser `/poisonup` ou `/pup`.
 | `/pup sets` | Afficher vos sets de poisons |
 | `/pup clearsets` | Effacer tous les sets de poisons |
 | `/pup status` | Afficher ce que PoisonUp détecte dans vos sacs et sur vos armes |
+| `/pup version [on/off]` | Afficher votre version, activer ou couper l'alerte de nouvelle version |
 
 ### Droits d'auteur
 

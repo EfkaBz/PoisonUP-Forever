@@ -693,6 +693,92 @@ function NS.ToggleOptions()
   end
 end
 
+-- Ouvre la fenêtre sans la refermer si elle l'est déjà.
+function NS.OpenOptions()
+  if not (panel and panel:IsShown()) then NS.ToggleOptions() end
+end
+
+-- =========================================================
+-- PAGE DANS LES OPTIONS DU JEU (Échap > Options > AddOns)
+-- =========================================================
+-- Renvoie vers la fenêtre de l'addon : le bouton de mini-carte peut rester
+-- masqué. Calquée sur registerSettings / buildSettingsPanel de
+-- Books_on_map_Forever.
+local function CloseGameSettings()
+  if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+  if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
+  if GameMenuFrame and GameMenuFrame:IsShown() then HideUIPanel(GameMenuFrame) end
+end
+
+local function OpenFromSettings()
+  CloseGameSettings()
+  NS.OpenOptions()
+end
+
+local function BuildSettingsPanel(settings)
+  local icon = S.Icon(settings, 40)
+  icon:SetPoint("TOPLEFT", 16, -16)
+  icon.tex:SetTexture("Interface\\AddOns\\" .. ADDON_NAME .. "\\data\\poisonup_icon")
+  icon.tex:SetTexCoord(0, 1, 0, 1)
+
+  local title = S.Text(settings, 18, "gold")
+  S.TitleFont(title, 21)
+  title:SetPoint("LEFT", icon, "RIGHT", 12, 4)
+  title:SetText(L.TITLE)
+
+  local version = S.Text(settings, 12, "muted")
+  version:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+  version:SetText("v" .. NS.VERSION)
+
+  local hint = S.Text(settings, 13, "text")
+  hint:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -18)
+  hint:SetPoint("RIGHT", settings, "RIGHT", -16, 0)
+  hint:SetJustifyH("LEFT")
+  hint:SetText(L.SETTINGS_HINT)
+
+  local open = S.Button(settings, L.SETTINGS_OPEN, 200, 28, OpenFromSettings, true)
+  open:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -14)
+end
+
+local function RegisterSettings()
+  local settings = CreateFrame("Frame")
+  settings.name = L.TITLE
+  -- Construite au premier affichage : réglages et langue sont alors chargés.
+  settings:SetScript("OnShow", function(self)
+    if not self.built then
+      self.built = true
+      BuildSettingsPanel(self)
+    end
+  end)
+  if Settings and Settings.RegisterCanvasLayoutCategory then
+    local category = Settings.RegisterCanvasLayoutCategory(settings, settings.name)
+    Settings.RegisterAddOnCategory(category)
+  elseif InterfaceOptions_AddCategory then
+    InterfaceOptions_AddCategory(settings)
+  end
+end
+RegisterSettings()
+
+-- =========================================================
+-- MENU DES ADDONS DU JEU (bouton en haut à droite de la mini-carte)
+-- =========================================================
+-- Toujours présent, même quand le bouton de mini-carte est masqué.
+if AddonCompartmentFrame and AddonCompartmentFrame.RegisterAddon then
+  AddonCompartmentFrame:RegisterAddon({
+    text = L.TITLE,
+    icon = "Interface\\AddOns\\" .. ADDON_NAME .. "\\data\\poisonup_icon",
+    notCheckable = true,
+    func = function() NS.ToggleOptions() end,
+    funcOnEnter = function(button)
+      GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+      GameTooltip:AddLine(L.TITLE .. " |cff888888v" .. NS.VERSION .. "|r")
+      GameTooltip:AddLine(L.COMPARTMENT_CLICK, 1, 1, 1)
+      GameTooltip:Show()
+    end,
+    funcOnLeave = function() GameTooltip:Hide() end,
+  })
+end
+
 -- =========================================================
 -- BUTTON SORTING
 -- =========================================================
@@ -774,6 +860,7 @@ local function Usage()
   print("  |cffffd100/poisonup clearsets|r - efface tous les jeux")
   print("  |cffffd100/poisonup status|r - état du câblage (diagnostic)")
   print("  |cffffd100/poisonup debug|r - trace les clics dans le chat")
+  print("  |cffffd100/poisonup version [on|off]|r - " .. L.HELP_VERSION)
 end
 
 SLASH_POISONUPFOREVER1 = "/poisonup"
@@ -781,7 +868,8 @@ SLASH_POISONUPFOREVER2 = "/pup"
 SLASH_POISONUPFOREVER3 = "/pu"
 SLASH_POISONUPFOREVER4 = "/puf"
 SlashCmdList["POISONUPFOREVER"] = function(input)
-  local command = ((input or ""):lower():match("^(%S*)") or "")
+  local command, argument = (input or ""):lower():match("^(%S*)%s*(%S*)")
+  command = command or ""
   local db = NS.DB()
 
   if command == "" then
@@ -819,6 +907,8 @@ SlashCmdList["POISONUPFOREVER"] = function(input)
     NS.UpdateIndicatorLayout()
     NS.RefreshOptions()
     NS.Print(L.RESET)
+  elseif command == "version" then
+    NS.VersionCommand(argument)
   elseif command == "sets" then
     for _, key in ipairs(NS.PRESET_KEYS) do
       print("  " .. L["PRESET_" .. key:upper()] .. " : "
