@@ -292,8 +292,10 @@ end
 -- peuvent n'être disponibles qu'à ce moment-là.
 function NS.Boot()
   NS.dirty = true
-  -- Les réglages sont lus : on passe à la langue choisie, s'il y en a une.
+  -- Les réglages sont lus : on passe à la langue choisie, s'il y en a une,
+  -- et au thème choisi (avant qu'aucune fenêtre ne soit construite).
   if NS.ApplyLocale then NS.ApplyLocale(NS.DB().language) end
+  if NS.Skin and NS.Skin.ApplyTheme then NS.Skin.ApplyTheme(NS.DB().theme) end
   -- La classe peut n'être connue qu'ici : on remet l'icône du guerrier.
   if not NS.UsesPoisons() then
     if NS.IsWarrior() then
@@ -309,21 +311,21 @@ function NS.Boot()
   -- Chaque étape est isolée : sur cette bêta, une fonction qui casse ne doit
   -- pas laisser l'addon à moitié initialisé et silencieux.
   for _, step in ipairs({
-    { "boutons", NS.UpdateButtons },
-    { "bouton rapide", NS.UpdateQuickMacro },
-    { "cadre d'aura", NS.UpdateAura },
-    { "enchantements", NS.CheckEnchants },
-    { "minuteurs", NS.UpdateTimers },
+    { "buttons", NS.UpdateButtons },
+    { "quick button", NS.UpdateQuickMacro },
+    { "aura frame", NS.UpdateAura },
+    { "enchants", NS.CheckEnchants },
+    { "timers", NS.UpdateTimers },
     -- Le placement des carrés n'était appelé qu'au chargement du fichier,
     -- donc jamais avec les réglages du joueur.
-    { "placement des carrés", NS.UpdateIndicatorLayout },
-    { "carrés d'arme", NS.UpdateIndicators },
-    { "alerte de version", NS.InitVersion },
+    { "square layout", NS.UpdateIndicatorLayout },
+    { "weapon squares", NS.UpdateIndicators },
+    { "version alert", NS.InitVersion },
   }) do
     if type(step[2]) == "function" then
       local ok, err = pcall(step[2])
       if not ok then
-        NS.Print("|cffff4040erreur au chargement (" .. step[1] .. ")|r : " .. tostring(err))
+        NS.Print("|cffff4040" .. L.BOOT_ERROR:format(step[1]) .. "|r : " .. tostring(err))
       end
     end
   end

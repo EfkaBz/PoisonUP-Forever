@@ -93,8 +93,40 @@ end
 -- bouton sécurisé. Comme la version TBC : "/use <objet>" met le poison
 -- sur le curseur, "/use 16" le dépose sur l'arme. Voir NS.WireSlot plus bas
 -- pour les différentes façons de câbler ça sur le bouton.
+-- Validation automatique de la fenêtre « Remplacer l'enchantement ? ».
+-- Avant, la macro finissait par « /click StaticPopup1Button1 » : elle validait
+-- la PREMIÈRE fenêtre de confirmation affichée, quelle qu'elle soit
+-- (invitation de groupe, résurrection, objet lié...). Elle clique désormais
+-- ce bouton invisible, qui ne valide que la fenêtre de remplacement
+-- d'enchantement et ignore toutes les autres.
+local REPLACE_POPUPS = { REPLACE_ENCHANT = true }
+
+local function AcceptButton(popup, index)
+  return _G["StaticPopup" .. index .. "Button1"] or popup.button1
+    or (popup.GetButton1 and popup:GetButton1())
+    or (popup.ButtonContainer and popup.ButtonContainer.Button1)
+end
+
+local confirm = CreateFrame("Button", "PoisonUpForever_Confirm", UIParent)
+confirm:Hide()
+confirm:SetScript("OnClick", function()
+  for index = 1, (STATICPOPUP_NUMDIALOGS or 4) do
+    local popup = _G["StaticPopup" .. index]
+    if popup and popup:IsShown() then
+      if REPLACE_POPUPS[popup.which] then
+        local accept = AcceptButton(popup, index)
+        if accept and accept:IsShown() then accept:Click() end
+        return
+      end
+      NS.Debug("fenêtre ignorée : " .. tostring(popup.which))
+    end
+  end
+end)
+
+local CONFIRM_MACRO = "/click PoisonUpForever_Confirm"
+
 local function ConfirmLine()
-  return NS.DB().autoConfirm and "\n/click StaticPopup1Button1" or ""
+  return NS.DB().autoConfirm and ("\n" .. CONFIRM_MACRO) or ""
 end
 
 -- Comment désigner l'objet dans la macro. La version TBC écrivait le
@@ -109,23 +141,10 @@ function NS.ItemRef(itemID)
   return "item:" .. itemID
 end
 
--- Sonde de debug : la macro appelle cette fonction en dernier. Si le message
--- apparaît, c'est que le bouton sécurisé a bien exécuté la macro et que le
--- problème est du côté de "/use 16" ; s'il n'apparaît pas, c'est le câblage du
--- bouton qui ne résout pas ses attributs.
--- On mémorise l'instant, en plus d'imprimer : une ligne de chat peut défiler
--- hors de l'écran, alors que /poisonup status répond toujours.
-NS.lastMacroRun = nil
-function PoisonUpForever_MacroRan(what)
-  NS.lastMacroRun = { time = GetTime(), item = what }
-  NS.Debug("macro exécutée jusqu'au bout (" .. tostring(what) .. ")")
-end
-
+-- Ligne de sonde ajoutée aux macros en mode debug : voir core/Debug.lua.
 local function DebugLine(itemID)
-  if not NS.DB().debug then return "" end
-  return "\n/run PoisonUpForever_MacroRan(" .. itemID .. ")"
+  return NS.DebugLine and NS.DebugLine(itemID) or ""
 end
-
 
 -- La séquence appliquée à une main : "/use <objet>" met le poison sur le
 -- curseur, "/use 16" (ou 17) le dépose sur l'arme.
@@ -235,7 +254,7 @@ function NS.QuickMacro()
 
   if not any then return nil end
   if NS.DB().autoConfirm then
-    lines[#lines + 1] = "/click StaticPopup1Button1"
+    lines[#lines + 1] = CONFIRM_MACRO
   end
   return table.concat(lines, "\n")
 end
@@ -257,7 +276,7 @@ function NS.QuickHandMacro(handKey)
   if #lines == 0 then return nil end
   lines[#lines + 1] = "/use " .. slot
   if NS.DB().autoConfirm then
-    lines[#lines + 1] = "/click StaticPopup1Button1"
+    lines[#lines + 1] = CONFIRM_MACRO
   end
   return table.concat(lines, "\n")
 end
@@ -289,7 +308,7 @@ function NS.DescribeWiring(button, suffix)
   local macrotext = button:GetAttribute("macrotext" .. suffix)
   return string.format("type%s=%s macro%s=%s",
     suffix, tostring(button:GetAttribute("type" .. suffix)),
-    suffix, macrotext and (#macrotext .. " caractères") or "nil")
+    suffix, macrotext and L.MACRO_CHARS:format(#macrotext) or "nil")
 end
 
 
@@ -301,7 +320,7 @@ function NS.SetPresetItem(presetKey, hand, itemID)
   preset[hand] = itemID
   local label = NS.PresetLabel(presetKey)
   NS.Print(string.format(L.PRESET_SET, L["PRESET_" .. presetKey:upper()],
-    label or (NONE or "Aucun")))
+    label or L.NONE_SET))
   if NS.UpdateQuickMacro then NS.UpdateQuickMacro() end
   if NS.RefreshOptions then NS.RefreshOptions() end
   return true
@@ -460,6 +479,61 @@ function NS.CheckEnchants()
 end
 
 -- =========================================================
+-- STOCK BAS
+-- =========================================================
+-- Prévient quand il ne reste presque plus, dans les sacs, d'un consommable
+-- qu'on utilise : ceux du jeu « Défaut » et les derniers appliqués depuis la
+-- barre. Une seule alerte par objet, jusqu'à ce que le stock remonte.
+local stockWarned = {}
+
+function NS.RememberUsed(itemID, hand)
+  if type(PoisonUpCharDB_Forever) ~= "table" then PoisonUpCharDB_Forever = {} end
+  local char = PoisonUpCharDB_Forever
+  char.lastUsed = type(char.lastUsed) == "table" and char.lastUsed or {}
+  char.lastUsed[hand] = itemID
+end
+
+local function WatchedItems()
+  local items, seen = {}, {}
+  local function add(itemID)
+    if type(itemID) == "number" and not seen[itemID] then
+      seen[itemID] = true
+      items[#items + 1] = itemID
+    end
+  end
+  local default = NS.Preset("default")
+  add(default.mh); add(default.oh)
+  local char = PoisonUpCharDB_Forever
+  local used = type(char) == "table" and type(char.lastUsed) == "table" and char.lastUsed or {}
+  add(used.mh); add(used.oh)
+  return items
+end
+
+function NS.CheckStock()
+  local db = NS.DB()
+  local limit = db.stockWarn or 0
+  if limit <= 0 or not db.warnEnabled or not NS.IsEnabled() then return end
+  -- Sacs pas encore tous lus juste après la connexion.
+  if GetTime() < graceUntil then return end
+  local counts = NS.ScanBags()
+  for _, itemID in ipairs(WatchedItems()) do
+    local count = counts[itemID] or 0
+    if count > limit then
+      stockWarned[itemID] = nil
+    elseif not stockWarned[itemID] then
+      stockWarned[itemID] = true
+      local name = ItemInfo(itemID) or ("item:" .. itemID)
+      local message = count == 0 and L.STOCK_EMPTY:format(name)
+        or L.STOCK_LOW:format(count, name)
+      if db.warnChat then NS.Print(message) end
+      if db.warnError and UIErrorsFrame then
+        UIErrorsFrame:AddMessage(message, 1, 0.82, 0, 1, 5)
+      end
+    end
+  end
+end
+
+-- =========================================================
 -- ÉVÉNEMENTS
 -- =========================================================
 local core = CreateFrame("Frame", "PoisonUpForever_Core")
@@ -485,6 +559,7 @@ local function ScheduleRefresh()
   C_Timer.After(0.2, function()
     refreshPending = false
     if NS.RefreshSecureState then NS.RefreshSecureState() end
+    pcall(NS.CheckStock)
   end)
 end
 
@@ -578,77 +653,19 @@ local function SafeStep(name, fn)
     local db = NS.DB()
     db.tickErrors = db.tickErrors or {}
     db.tickErrors[name] = tostring(err)
-    NS.Print("|cffff4040erreur (" .. name .. ")|r : " .. tostring(err))
+    NS.Print("|cffff4040" .. L.TICK_ERROR:format(L[name] or name) .. "|r : " .. tostring(err))
   end
 end
 
--- Relevé Furie-des-vents écrit dans les variables sauvegardées (wfDiag) toutes
--- les trois secondes quand un shaman est groupé : infobulle de la main droite,
--- buffs du joueur et réponse brute de l'API, lisibles après un /reload.
-local diagClock = 0
-local function WindfuryDiag()
-  diagClock = diagClock + 1
-  if diagClock % 3 ~= 0 then return end
-  -- Toujours écrit (même sans shaman vu) : la classe des autres joueurs peut
-  -- elle aussi être secrète sur Forever.
-  local diag = { time = date and date("%H:%M:%S") or "", tooltip = {}, buffs = {}, group = {} }
-  NS.DB().wfDiag = diag
-  local raid = IsInRaid and IsInRaid()
-  for i = 1, raid and 40 or 4 do
-    local unit = (raid and "raid" or "party") .. i
-    if UnitExists(unit) then
-      local ok, _, class = pcall(UnitClass, unit)
-      diag.group[#diag.group + 1] = unit .. "=" .. (not ok and "erreur"
-        or (issecretvalue and issecretvalue(class)) and "secret" or tostring(class))
-    end
-  end
-  diag.shamanVu = NS.ShamanInGroup and tostring(NS.ShamanInGroup()) or "?"
-  if C_Secrets and C_Secrets.ShouldAurasBeSecret then
-    local ok, secret = pcall(C_Secrets.ShouldAurasBeSecret)
-    diag.aurasSecret = ok and (issecretvalue and issecretvalue(secret) and "secret" or tostring(secret)) or "erreur"
-  end
-  if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
-    local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", NS.SLOT_MAINHAND)
-    if ok and type(data) == "table" then
-      for _, line in ipairs(data.lines or {}) do
-        if TooltipUtil and TooltipUtil.SurfaceArgs then pcall(TooltipUtil.SurfaceArgs, line) end
-        if type(line.leftText) == "string" and line.leftText ~= "" then
-          diag.tooltip[#diag.tooltip + 1] = line.leftText
-        end
-      end
-    end
-  end
-  -- Les auras sont secrètes sur Forever : on interroge chaque ID connu.
-  local function Plain(value)
-    if issecretvalue and issecretvalue(value) then return "secret" end
-    return tostring(value)
-  end
-  for _, spellID in ipairs(NS.WINDFURY_AURAS or {}) do
-    local ok, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, "player", spellID)
-    local text
-    if not ok then
-      text = "erreur"
-    elseif aura == nil then
-      text = "absent"
-    elseif issecretvalue and issecretvalue(aura) then
-      text = "secret"
-    else
-      text = ("présent | nom=%s | exp=%s"):format(Plain(aura.name), Plain(aura.expirationTime))
-    end
-    diag.buffs[#diag.buffs + 1] = spellID .. " : " .. text
-  end
-  local raw, parts = { pcall(GetWeaponEnchantInfo) }, {}
-  for index = 2, #raw do parts[#parts + 1] = tostring(raw[index]) end
-  diag.api = table.concat(parts, ", ")
-  local wf = NS.enchantState and NS.enchantState.mh and NS.enchantState.mh.windfury
-  diag.detected = wf and tostring(wf.active) .. " " .. tostring(wf.label) or "nil"
-end
-
+-- Au repos (addon désactivé pour ce personnage), une dernière passe masque
+-- minuteurs et carrés, puis le minuteur ne fait plus rien jusqu'à la
+-- réactivation.
+local idle = false
 C_Timer.NewTicker(1, function()
-  -- Relevé de diagnostic : seulement en mode debug. Il interrogeait
-  -- l'infobulle, les auras et tout le raid en permanence, pour rien.
-  if NS.DB().debug then SafeStep("relevé furie-des-vents", WindfuryDiag) end
-  SafeStep("enchantements", NS.CheckEnchants)
-  SafeStep("minuteurs", NS.UpdateTimers)
-  SafeStep("carrés d'arme", NS.UpdateIndicators)
+  local active = NS.IsEnabled()
+  if not active and idle then return end
+  idle = not active
+  SafeStep("STEP_ENCHANTS", NS.CheckEnchants)
+  SafeStep("STEP_TIMERS", NS.UpdateTimers)
+  SafeStep("STEP_INDICATORS", NS.UpdateIndicators)
 end)

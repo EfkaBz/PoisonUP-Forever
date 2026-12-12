@@ -29,33 +29,20 @@ local panel, ClosePanel
 -- Remplacée par la vraie version une fois la fenêtre construite.
 function NS.RefreshOptions() end
 
-local function Build()
-  panel = CreateFrame("Frame", "PoisonUpForever_Options", UIParent)
-  panel:SetSize(PANEL_WIDTH, PANEL_HEIGHT)
-  panel:SetPoint("CENTER")
-  panel:SetFrameStrata("DIALOG")
-  panel:EnableMouse(true)
-  panel:SetClampedToScreen(true)
-  panel:Hide()
-  W.Window(panel)
-  S.Draggable(panel)
-  tinsert(UISpecialFrames, panel:GetName())   -- Échap ferme la fenêtre
+local ICON_PATH = "Interface\\AddOns\\" .. ADDON_NAME .. "\\data\\poisonup_icon"
 
-  function ClosePanel()
-    if panel:IsShown() then PlaySound(SOUNDKIT and SOUNDKIT.IG_SPELLBOOK_CLOSE or 830) end
-    W.CloseWindow(panel)
-  end
-
-  -- En-tête : icône sur un halo vert qui pulse doucement, titre, version.
+-- En-tête du thème par défaut : icône sur un halo qui pulse doucement, titre,
+-- version, croix. Renvoie la ligne où poser les listes langue et thème.
+local function DefaultHeader()
   local logoGlow = panel:CreateTexture(nil, "ARTWORK", nil, 0)
   logoGlow:SetTexture(S.MEDIA .. "Glow")
   logoGlow:SetBlendMode("ADD")
   logoGlow:SetSize(84, 84)
-  logoGlow:SetVertexColor(0.55, 0.95, 0.25, 0.55)
+  logoGlow:SetVertexColor(S.C.glow[1], S.C.glow[2], S.C.glow[3], 0.55)
 
   local logo = S.Icon(panel, 40)
   logo:SetPoint("TOPLEFT", 16, -14)
-  logo.tex:SetTexture("Interface\\AddOns\\" .. ADDON_NAME .. "\\data\\poisonup_icon")
+  logo.tex:SetTexture(ICON_PATH)
   logoGlow:SetPoint("CENTER", logo)
 
   -- Le halo ne respire que fenêtre ouverte : le cadre est enfant du panneau.
@@ -81,6 +68,38 @@ local function Build()
   local headerRule = S.Rule(panel, S.C.ring, 0.8)
   headerRule:SetPoint("TOPLEFT", 14, -62)
   headerRule:SetPoint("TOPRIGHT", -14, -62)
+end
+
+local function Build()
+  if S.FOREVER then
+    -- Thème Forever : la fenêtre à portrait du jeu ; titre et version dans
+    -- la bande du haut, listes langue et thème sur la rangée en dessous.
+    panel = S.GameWindow("PoisonUpForever_Options", UIParent, PANEL_WIDTH, PANEL_HEIGHT,
+      L.TITLE .. "  |cffffffffv" .. NS.VERSION .. "|r", ICON_PATH)
+  else
+    panel = CreateFrame("Frame", "PoisonUpForever_Options", UIParent)
+    panel:SetSize(PANEL_WIDTH, PANEL_HEIGHT)
+    panel:EnableMouse(true)
+    panel:SetClampedToScreen(true)
+  end
+  panel:SetPoint("CENTER")
+  panel:SetFrameStrata("DIALOG")
+  panel:Hide()
+  if not S.FOREVER then W.Window(panel) end
+  S.Draggable(panel)
+  tinsert(UISpecialFrames, panel:GetName())   -- Échap ferme la fenêtre
+
+  function ClosePanel()
+    if panel:IsShown() then PlaySound(SOUNDKIT and SOUNDKIT.IG_SPELLBOOK_CLOSE or 830) end
+    W.CloseWindow(panel)
+  end
+
+  if S.FOREVER then
+    if panel.close then panel.close:SetScript("OnClick", ClosePanel) end
+    panel:HookScript("OnShow", function(self) S.AnimateOpen(self, 0, -12) end)
+  else
+    DefaultHeader()
+  end
 
   -- Cadre sombre derrière le contenu des onglets.
   local body = CreateFrame("Frame", nil, panel)
@@ -120,8 +139,50 @@ local function Build()
 
   -- Choix de la langue, en haut à droite. Par défaut celle du client. Les
   -- textes étant posés au chargement, une autre langue recharge l'interface.
+  -- Deux listes en haut : langue et thème. Par défaut, empilées à droite du
+  -- titre ; thème Forever, côte à côte sur la rangée sous la bande du haut.
   local language = W.Dropdown(panel, 128)
-  language:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -40, -22)
+  local theme = W.Dropdown(panel, 128)
+  if S.FOREVER then
+    language:SetHeight(22)
+    theme:SetHeight(22)
+    language:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -30)
+    theme:SetPoint("RIGHT", language, "LEFT", -8, 0)
+  else
+    language:SetHeight(22)
+    theme:SetHeight(22)
+    language:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -40, -8)
+    theme:SetPoint("TOPRIGHT", language, "BOTTOMRIGHT", 0, -3)
+  end
+
+  -- Le thème change la construction des fenêtres : on recharge l'interface.
+  local THEMES = { { value = "default", key = "THEME_DEFAULT" }, { value = "forever", key = "THEME_FOREVER" } }
+  local function ShowTheme()
+    local current = NS.DB().theme == "forever" and "forever" or "default"
+    for _, entry in ipairs(THEMES) do
+      if entry.value == current then theme:SetSelection(L.THEME .. " : " .. L[entry.key]) end
+    end
+  end
+  theme:SetScript("OnClick", function(self)
+    local entries = {}
+    for _, entry in ipairs(THEMES) do
+      entries[#entries + 1] = { text = L[entry.key], value = entry.value }
+    end
+    self:SetEntries(entries, function(value)
+      local before = NS.DB().theme == "forever" and "forever" or "default"
+      NS.DB().theme = value
+      ShowTheme()
+      if value ~= before then ReloadUI() end
+    end)
+    self:Toggle()
+  end)
+  theme:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L.THEME, 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  theme:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  refreshers[#refreshers + 1] = ShowTheme
   language:HookScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine(L.LANGUAGE, 1, 1, 1)
@@ -486,6 +547,36 @@ local function Build()
         dropdown:SetSelection(Text(db.indicatorWarnCharges))
       end
     end
+    -- Stock bas dans les sacs : liste Désactivé / 1 / 3 / 5 / 10 / 20.
+    do
+      local label = W.Text(cursor.page, L.STOCK_WARN, W.ORANGE)
+      label:SetPoint("TOPLEFT", cursor.page, "TOPLEFT", LEFT, cursor.y - 5)
+      local dropdown = W.Dropdown(cursor.page, 110)
+      dropdown:SetPoint("TOPRIGHT", cursor.page, "TOPLEFT", PANEL_WIDTH - LEFT - 20, cursor.y)
+      label:SetPoint("RIGHT", dropdown, "LEFT", -8, 0)
+      label:SetJustifyH("LEFT")
+      cursor.y = cursor.y - 32
+
+      local function Text(value)
+        if not value or value <= 0 then return L.IND_CHARGES_OFF end
+        return tostring(value)
+      end
+      local entries = { { text = L.IND_CHARGES_OFF, value = 0 } }
+      for _, value in ipairs({ 1, 3, 5, 10, 20 }) do
+        entries[#entries + 1] = { text = tostring(value), value = value }
+      end
+      dropdown:SetScript("OnClick", function(self)
+        self:SetEntries(entries, function(value)
+          NS.DB().stockWarn = value
+          self:SetSelection(Text(value))
+          if NS.CheckStock then NS.CheckStock() end
+        end)
+        self:Toggle()
+      end)
+      refreshers[#refreshers + 1] = function()
+        dropdown:SetSelection(Text(NS.DB().stockWarn))
+      end
+    end
     Check(cursor, "ignoreFishing", L.TIMER_FISHING, 0)
     Check(cursor, "warnInstanceOnly", L.TIMER_INSTANCE, 0)
 
@@ -552,7 +643,7 @@ local function Build()
 
     -- La liste proposée : « Aucun », puis tout ce qui est dans les sacs.
     local function Entries()
-      local entries = { { text = NONE or "Aucun", value = false } }
+      local entries = { { text = L.NONE_SET, value = false } }
       for _, entry in ipairs(NS.Inventory()) do
         entries[#entries + 1] = {
           text = entry.name, icon = entry.icon, value = entry.itemID,
@@ -851,16 +942,20 @@ end
 -- COMMANDES
 -- =========================================================
 local function Usage()
-  NS.Print(L.TITLE .. " - commandes :")
-  print("  |cffffd100/poisonup|r (/pu, /puf, /pup) - ouvre les options")
-  print("  |cffffd100/poisonup on|off|r - active ou désactive l'addon")
-  print("  |cffffd100/poisonup lock|unlock|r - verrouille boutons, carrés et alerte")
-  print("  |cffffd100/poisonup reset|r - replace les cadres au centre de l'écran")
-  print("  |cffffd100/poisonup sets|r - affiche les jeux de poisons")
-  print("  |cffffd100/poisonup clearsets|r - efface tous les jeux")
-  print("  |cffffd100/poisonup status|r - état du câblage (diagnostic)")
-  print("  |cffffd100/poisonup debug|r - trace les clics dans le chat")
-  print("  |cffffd100/poisonup version [on|off]|r - " .. L.HELP_VERSION)
+  NS.Print(L.TITLE .. " - " .. L.HELP_HEADER)
+  for _, line in ipairs({
+    { "/poisonup", L.HELP_OPEN },
+    { "/poisonup on|off", L.HELP_ONOFF },
+    { "/poisonup lock|unlock", L.HELP_LOCK },
+    { "/poisonup reset", L.HELP_RESET },
+    { "/poisonup sets", L.HELP_SETS },
+    { "/poisonup clearsets", L.HELP_CLEARSETS },
+    { "/poisonup status", L.HELP_STATUS },
+    { "/poisonup debug", L.HELP_DEBUG },
+    { "/poisonup version [on|off]", L.HELP_VERSION },
+  }) do
+    print("  |cffffd100" .. line[1] .. "|r - " .. line[2])
+  end
 end
 
 SLASH_POISONUPFOREVER1 = "/poisonup"
@@ -912,7 +1007,7 @@ SlashCmdList["POISONUPFOREVER"] = function(input)
   elseif command == "sets" then
     for _, key in ipairs(NS.PRESET_KEYS) do
       print("  " .. L["PRESET_" .. key:upper()] .. " : "
-        .. (NS.PresetLabel(key) or (NONE or "Aucun")))
+        .. (NS.PresetLabel(key) or L.NONE_SET))
     end
   elseif command == "clearsets" then
     for _, key in ipairs(NS.PRESET_KEYS) do NS.Presets()[key] = {} end
@@ -922,104 +1017,9 @@ SlashCmdList["POISONUPFOREVER"] = function(input)
   elseif command == "debug" then
     db.debug = not db.debug
     Rebuild()
-    NS.Print("debug " .. (db.debug and "activé" or "désactivé"))
-  elseif command == "wf" then
-    -- État Furie-des-vents tel que l'addon le voit, à l'instant.
-    local function Show(value)
-      if issecretvalue and issecretvalue(value) then return "secret" end
-      return tostring(value)
-    end
-    local inCombat = InCombatLockdown and InCombatLockdown()
-    local wf = NS.enchantState and NS.enchantState.mh and NS.enchantState.mh.windfury
-    NS.Print("Furie-des-vents | combat=" .. Show(inCombat)
-      .. " | shaman=" .. Show(NS.ShamanInGroup and NS.ShamanInGroup())
-      .. " | option=" .. Show(db.showWindfuryIndicator))
-    print("  carré (état gardé) : " .. (wf and (Show(wf.active) .. " " .. Show(wf.label)) or "nil"))
-    local okAura, aura = pcall(NS.WindfuryAura)
-    print("  lecture directe : " .. (not okAura and ("erreur " .. Show(aura))
-      or aura and Show(aura.label) or "absent"))
-    local probe = NS.WindfuryProbe and select(2, pcall(NS.WindfuryProbe))
-    if type(probe) == "table" then
-      print("  auras secrètes : " .. Show(probe.aurasSecret) .. " | mémoire : " .. Show(probe.cache))
-      for _, line in ipairs(probe.ids or {}) do print("  " .. line) end
-    end
-    for name, err in pairs(db.tickErrors or {}) do
-      print("  |cffff4040erreur " .. name .. "|r : " .. Show(err))
-    end
-  elseif command == "perf" then
-    -- Temps passé par étape du minuteur d'une seconde, puis remise à zéro.
-    NS.Print("perf (ms) : pire / moyenne / tics")
-    for name, entry in pairs(NS.perf or {}) do
-      print(string.format("  %s : %.2f / %.2f / %d", name, entry.max,
-        entry.total / math.max(1, entry.count), entry.count))
-    end
-    NS.perf = {}
-  elseif command == "status" then
-    NS.Print("objets détectés dans les sacs : " .. #NS.Inventory()
-      .. " | boutons XML : " .. (NS.xmlMissing and "NON" or "oui"))
-    print("  " .. L.MAINHAND .. " : "
-      .. (NS.EquippedName(NS.SLOT_MAINHAND) or "|cffff4040RIEN|r"))
-    print("  " .. L.OFFHAND .. " : "
-      .. (NS.EquippedName(NS.SLOT_OFFHAND) or "|cffff4040RIEN|r"))
-    local first = _G["PoisonUpForever_Item1"]
-    if first and first.itemID then
-      print("  clic gauche -> " .. NS.DescribeWiring(first, "1"))
-      print("  clic droit  -> " .. NS.DescribeWiring(first, "2"))
-    end
-    -- Bouton rapide : visibilité et macros réellement posées sur le bouton.
-    local quick = NS.quickButton
-    if quick then
-      print(("  bouton rapide : affiché=%s option=%s type1=%s type2=%s"):format(
-        tostring(quick:IsShown()), tostring(NS.DB().showQuickButton),
-        tostring(quick:GetAttribute("type1")), tostring(quick:GetAttribute("type2"))))
-      for _, attribute in ipairs({ "macrotext1", "macrotext2" }) do
-        local text = quick:GetAttribute(attribute)
-        print("  " .. attribute .. " :")
-        for line in tostring(text):gmatch("[^\n]+") do print("    " .. line) end
-      end
-    end
-    -- État des poisons posés, et par quelle voie il a été obtenu.
-    local db = NS.DB()
-    print(("  carrés : option=%s verrouillés=%s combat=%s affichés=%s main gauche suivie=%s"):format(
-      tostring(db.showIndicators), tostring(db.indicatorsLocked),
-      tostring(InCombatLockdown and InCombatLockdown()),
-      tostring(NS.indicators and NS.indicators:IsShown()), tostring(db.checkOffHand)))
-    local state = NS.WeaponEnchants()
-    for _, hand in ipairs({ { "mh", L.MAINHAND }, { "oh", L.OFFHAND } }) do
-      local slot = state[hand[1]]
-      print(("  %s : actif=%s reste=%s charges=%s source=%s %s"):format(
-        hand[2], tostring(slot.active), NS.FormatTime(slot.remaining), tostring(slot.charges),
-        slot.fromTooltip and "infobulle" or "API",
-        slot.label and ("| " .. slot.label) or ""))
-      local wf = slot.windfury or {}
-      print(("    furie-des-vents : actif=%s %s"):format(
-        tostring(wf.active), wf.label and ("| " .. wf.label) or ""))
-      local stone = slot.stone or {}
-      print(("    pierre/huile : actif=%s reste=%s %s"):format(
-        tostring(stone.active), NS.FormatTime(stone.remaining),
-        stone.label and ("| " .. stone.label) or ""))
-    end
-    local aura = NS.WindfuryAura and NS.WindfuryAura()
-    print("  buff furie-des-vents : " .. (aura and aura.label or "aucun"))
-    -- Réponse brute de GetWeaponEnchantInfo, valeur par valeur.
-    local raw = { pcall(GetWeaponEnchantInfo) }
-    local parts = {}
-    for index = 2, #raw do parts[#parts + 1] = tostring(raw[index]) end
-    print("  API brute : " .. table.concat(parts, ", "))
-    -- Lignes brutes de l'infobulle de l'arme : pour voir où le jeu écrit
-    -- les charges.
-    if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
-      local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", NS.SLOT_MAINHAND)
-      if ok and type(data) == "table" then
-        print("  infobulle " .. L.MAINHAND .. " :")
-        for _, line in ipairs(data.lines or {}) do
-          if TooltipUtil and TooltipUtil.SurfaceArgs then pcall(TooltipUtil.SurfaceArgs, line) end
-          if type(line.leftText) == "string" and line.leftText ~= "" then
-            print("    " .. line.leftText)
-          end
-        end
-      end
-    end
+    NS.Print(db.debug and L.DEBUG_ON or L.DEBUG_OFF)
+  elseif NS.DebugCommand and NS.DebugCommand(command) then
+    -- status, wf, perf : voir core/Debug.lua
   else
     Usage()
   end

@@ -131,10 +131,12 @@ local DB_DEFAULTS = {
   quickAlpha = 1.0,
 
   -- --- Divers -----------------------------------------------------------
-  autoConfirm = true,       -- valider la popup d'écrasement automatiquement
+  autoConfirm = true,       -- valider la fenêtre « remplacer l'enchantement »
   useItemName = true,       -- désigner l'objet par son nom plutôt que item:<id>
   showStones = true,        -- afficher pierres à aiguiser / gravier
   showOils = true,          -- afficher les huiles (ajout Forever)
+  stockWarn = 5,            -- alerte de stock bas dans les sacs (0 = jamais)
+  theme = "default",        -- "default" (habillage maison) ou "forever" (jeu)
   debug = false,
   welcomeShown = false,
 }
@@ -167,17 +169,27 @@ end
 
 -- Accesseur auto-réparant : garantit une table valide À CHAQUE appel plutôt
 -- qu'une seule fois au chargement.
+-- La réparation complète ne tourne qu'une fois par table : NS.DB() est
+-- appelé des dizaines de fois par seconde (minuteur, auras, carrés), et
+-- remplir la soixantaine de valeurs par défaut à chaque appel coûtait pour
+-- rien. Si le jeu remplace la table (variables chargées en retard), elle est
+-- de nouveau réparée.
+local repaired
 function NS.DB()
-  if type(PoisonUpDB_Forever) ~= "table" then
-    PoisonUpDB_Forever = {}
+  local db = PoisonUpDB_Forever
+  if db == repaired and type(db) == "table" then return db end
+  if type(db) ~= "table" then
+    db = {}
+    PoisonUpDB_Forever = db
   end
-  local db = FillDefaults(PoisonUpDB_Forever, DB_DEFAULTS)
+  FillDefaults(db, DB_DEFAULTS)
   -- Réglages des versions de mise au point, devenus sans objet.
-  db.applyMode, db.modeMigrated = nil, nil
+  db.applyMode, db.modeMigrated, db.wfDiag = nil, nil, nil
   if type(db.presets) ~= "table" then db.presets = {} end
   for _, key in ipairs(NS.PRESET_KEYS) do
     if type(db.presets[key]) ~= "table" then db.presets[key] = {} end
   end
+  repaired = db
   return db
 end
 

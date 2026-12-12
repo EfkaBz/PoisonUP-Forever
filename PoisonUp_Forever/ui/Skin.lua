@@ -37,8 +37,78 @@ local C = {
   fill1    = hex("#C8F07A"), fill2 = hex("#3E8A14"),   -- venom ink
   gold1    = hex("#C8F07A"), gold2 = hex("#3E8A14"),
 }
+C.glow = { 0.55, 0.95, 0.25, 1 } -- halos et lueurs (vert poison)
+C.wash = { 0.61, 0.92, 0.24, 1 } -- voile de survol des lignes et onglets
 C.accent, C.border, C.card, C.bg = C.gold, C.trim, C.well, C.bg2
 S.C = C
+
+-- Thèmes -------------------------------------------------------------------
+-- « default » : l'habillage maison ci-dessus. « forever » : l'interface du jeu,
+-- comme Dungeon Quests Forever : fenêtre à portrait, fond parchemin, boutons,
+-- cases et curseurs du jeu, palette or et brun. Les fenêtres sont construites
+-- différemment : le thème est fixé une fois au chargement (NS.Boot, avant
+-- toute fenêtre) et en changer recharge l'interface.
+local FOREVER = {
+  bg1 = { 0.09, 0.07, 0.05, 1 }, bg2 = { 0.03, 0.025, 0.02, 1 },
+  well = { 0.04, 0.03, 0.02, 1 },
+  trim = { 0.6, 0.5, 0.2, 1 }, ring = { 1, 0.82, 0, 1 },
+  rule = { 0.32, 0.26, 0.12, 1 },
+  gold = { 1, 0.82, 0, 1 }, -- le jaune du jeu (GameFontNormal)
+  text = { 1, 1, 1, 1 },
+  muted = { 0.66, 0.62, 0.52, 1 }, dim = { 0.72, 0.68, 0.58, 1 },
+  btn1 = { 0.2, 0.15, 0.08, 1 }, btn2 = { 0.08, 0.06, 0.03, 1 },
+  primary1 = { 0.55, 0.12, 0.08, 1 }, primary2 = { 0.3, 0.05, 0.03, 1 },
+  pill1 = { 0.35, 0.27, 0.1, 1 }, pill2 = { 0.16, 0.12, 0.05, 1 },
+  fill1 = { 1, 0.9, 0.5, 1 }, fill2 = { 0.8, 0.55, 0.1, 1 },
+  glow = { 1, 0.8, 0.3, 1 }, wash = { 1, 0.82, 0.3, 1 },
+}
+
+-- Les tables de la palette sont modifiées sur place : les autres fichiers en
+-- gardent des références (S.C.gold, W.GOLD...).
+function S.ApplyTheme(theme)
+  S.FOREVER = theme == "forever"
+  if not S.FOREVER then return end
+  for key, col in pairs(FOREVER) do
+    local t = C[key]
+    t[1], t[2], t[3], t[4] = col[1], col[2], col[3], col[4]
+  end
+end
+
+-- Fonds du jeu (thème Forever).
+S.DIALOG = {
+  bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+  edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+  tile = true, tileSize = 32, edgeSize = 24,
+  insets = { left = 6, right = 6, top = 6, bottom = 6 },
+}
+-- Petits panneaux : fond sombre, fine bordure dorée.
+S.SMALL = {
+  bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+  edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+  tile = true, tileSize = 32, edgeSize = 16,
+  insets = { left = 4, right = 4, top = 4, bottom = 4 },
+}
+S.SLIDER = {
+  bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
+  edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
+  tile = true, tileSize = 8, edgeSize = 8,
+  insets = { left = 3, right = 3, top = 6, bottom = 6 },
+}
+
+-- Pose un fond du jeu sur n'importe quel cadre (le mixin est ajouté au besoin).
+-- f:SetBorderColor reste disponible, comme avec S.Box.
+function S.Backdrop(f, def, bg, border)
+  if not f.SetBackdrop then
+    if not (Mixin and BackdropTemplateMixin) then return f end
+    Mixin(f, BackdropTemplateMixin)
+    f:HookScript("OnSizeChanged", f.OnBackdropSizeChanged)
+  end
+  f:SetBackdrop(def)
+  f:SetBackdropColor(unpack(bg or { 1, 1, 1, 1 }))
+  f:SetBackdropBorderColor(unpack(border or { 1, 1, 1, 1 }))
+  f.SetBorderColor = function(self, r, g, b, a) self:SetBackdropBorderColor(r, g, b, a or 1) end
+  return f
+end
 
 local function color(t, a) return t[1], t[2], t[3], a or t[4] end
 S.Color = color
@@ -190,7 +260,8 @@ local POINTS = {
   { "LEFT", "MID" }, { "CENTER", "MID" }, { "RIGHT", "MID" },
   { "BOTTOMLEFT", "BOTTOM" }, { "BOTTOM", "BOTTOM" }, { "BOTTOMRIGHT", "BOTTOM" },
 }
-local function slice9(f, file, size, margin, cs, layer, sub)
+-- anchor : le cadre que la pièce recouvre (f par défaut)
+local function slice9(f, file, size, margin, cs, layer, sub, anchor)
   local m = margin / size
   local u = { 0, m, 1 - m, 1 }
   local tex = {}
@@ -203,7 +274,7 @@ local function slice9(f, file, size, margin, cs, layer, sub)
     tex[p[1]] = t
   end
   for _, k in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
-    tex[k]:SetSize(cs, cs); tex[k]:SetPoint(k)
+    tex[k]:SetSize(cs, cs); tex[k]:SetPoint(k, anchor or f, k)
   end
   tex.TOP:SetPoint("TOPLEFT", tex.TOPLEFT, "TOPRIGHT"); tex.TOP:SetPoint("BOTTOMRIGHT", tex.TOPRIGHT, "BOTTOMLEFT")
   tex.BOTTOM:SetPoint("TOPLEFT", tex.BOTTOMLEFT, "TOPRIGHT"); tex.BOTTOM:SetPoint("BOTTOMRIGHT", tex.BOTTOMRIGHT, "BOTTOMLEFT")
@@ -218,6 +289,11 @@ S.Slice9 = slice9
 -- grimoire lettering: the game's Morpheus face (no embedded font)
 local TITLE_FONT = "Fonts\\MORPHEUS.TTF"
 function S.TitleFont(fs, size)
+  -- Thème Forever : la police de base du jeu, comme ses propres fenêtres.
+  if S.FOREVER then
+    fs:SetFontObject(font(size or 14))
+    return
+  end
   -- En russe, la police des titres n'a pas le cyrillique : police de base
   -- du jeu à la place. Les autres langues ne changent pas.
   local file = ns.localeCode == "ruRU" and S.CyrillicFont() or TITLE_FONT
@@ -306,7 +382,7 @@ function S.RowHighlight(row)
   hl:SetAllPoints()
   local wash = hl:CreateTexture(nil, "BACKGROUND", nil, 1)
   wash:SetAllPoints()
-  gradient(wash, { 0.61, 0.92, 0.24, 0.14 }, { 0.61, 0.92, 0.24, 0 }, true)
+  gradient(wash, { C.wash[1], C.wash[2], C.wash[3], 0.14 }, { C.wash[1], C.wash[2], C.wash[3], 0 }, true)
   local bar = hl:CreateTexture(nil, "ARTWORK")
   bar:SetPoint("TOPLEFT"); bar:SetPoint("BOTTOMLEFT"); bar:SetWidth(2)
   bar:SetColorTexture(color(C.gold))
@@ -427,7 +503,7 @@ end
 function S.EdgeGlow(f, depth, alpha)
   depth, alpha = depth or 48, alpha or 0.24
   local pieces = slice9(f, MEDIA .. "RoundGlow", 128, 48, depth, "BACKGROUND", -5)
-  for _, t in pairs(pieces) do t:SetVertexColor(0.42, 0.85, 0.18, alpha) end
+  for _, t in pairs(pieces) do t:SetVertexColor(C.glow[1] * 0.8, C.glow[2] * 0.9, C.glow[3] * 0.7, alpha) end
 
   -- own driver frame: the owner's OnUpdate stays free; runs only while visible
   local driver = CreateFrame("Frame", nil, f)
@@ -469,6 +545,114 @@ function S.Window(name, parent, width, height, title)
   return f
 end
 
+-- Thème Forever : la fenêtre à portrait du jeu, comme Dungeon Quests Forever.
+-- L'icône de l'addon dans le rond, le titre (et la version) dans la bande du
+-- haut, la croix rouge, le fond parchemin et une zone sombre bordée d'or pour
+-- le contenu. f.titleBar est la rangée sous le titre, à droite du portrait,
+-- pour les contrôles (langue, thème). L'en-tête fait FOREVER_HEADER px.
+local FOREVER_HEADER = 60
+S.FOREVER_HEADER = FOREVER_HEADER
+
+local function atlasExists(name)
+  return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
+end
+
+-- page de grimoire derrière la fenêtre, à `top` px sous son bord haut
+local function parchment(f, top)
+  local page = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+  page:SetPoint("TOPLEFT", 6, -top)
+  page:SetPoint("BOTTOMRIGHT", -6, 6)
+  if atlasExists("spellbook-background-evergreen-left") then
+    page:SetAtlas("spellbook-background-evergreen-left")
+  else
+    page:SetTexture("Interface\\Spellbook\\Spellbook-Page-1")
+    page:SetTexCoord(0, 0.86, 0, 0.9)
+  end
+  return page
+end
+
+function S.GameWindow(name, parent, width, height, title, icon)
+  local ok, f = pcall(CreateFrame, "Frame", name, parent or UIParent, "PortraitFrameTemplate")
+  if not ok or not f then -- (template absent : la boîte de dialogue dorée)
+    f = CreateFrame("Frame", name, parent or UIParent)
+    S.Backdrop(f, S.DIALOG)
+    f.CloseButton = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    f.CloseButton:SetPoint("TOPRIGHT", -4, -4)
+  end
+  f:SetSize(width, height)
+  f:EnableMouse(true)
+  f:SetClampedToScreen(true)
+
+  -- portrait : l'icône de l'addon, découpée en rond
+  local tex = (f.PortraitContainer and f.PortraitContainer.portrait) or f.portrait
+  if not tex then
+    tex = f:CreateTexture(nil, "OVERLAY")
+    tex:SetSize(58, 58)
+    tex:SetPoint("TOPLEFT", -5, 7)
+  end
+  tex:SetTexture(icon)
+  if tex.SetMask then pcall(tex.SetMask, tex, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  f.portraitTex = tex
+
+  -- titre dans la bande du haut
+  f.title = f.TitleText or (f.TitleContainer and f.TitleContainer.TitleText)
+  if not f.title then
+    f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.title:SetPoint("TOP", 0, -5)
+  end
+  f.title:SetText(title or "")
+
+  -- parchemin, et la zone sombre bordée d'or où se pose le contenu
+  f.parchment = parchment(f, FOREVER_HEADER)
+  f.inset = CreateFrame("Frame", nil, f)
+  f.inset:SetPoint("TOPLEFT", 8, -(FOREVER_HEADER + 2))
+  f.inset:SetPoint("BOTTOMRIGHT", -8, 8)
+  -- dessinée sur la fenêtre elle-même, au-dessus du parchemin et sous tous
+  -- les textes ; f.inset ne fait que la placer
+  for _, t in pairs(slice9(f, MEDIA .. "RoundFill", 64, 16, 8, "BACKGROUND", 3, f.inset)) do
+    t:SetVertexColor(0.03, 0.025, 0.02, 0.88)
+  end
+  for _, t in pairs(slice9(f, MEDIA .. "RoundEdge", 64, 16, 8, "BACKGROUND", 4, f.inset)) do
+    t:SetVertexColor(0.6, 0.5, 0.2, 0.9)
+  end
+
+  -- rangée sous le titre, à droite du portrait
+  local bar = CreateFrame("Frame", nil, f)
+  bar:SetPoint("TOPLEFT", 58, -22)
+  bar:SetPoint("TOPRIGHT", -6, -22)
+  bar:SetHeight(FOREVER_HEADER - 24)
+  f.titleBar = bar
+
+  -- la croix du modèle passe par HideUIPanel (bloqué en combat)
+  f.close = f.CloseButton
+  if f.close then f.close:SetScript("OnClick", function() S.Close(f) end) end
+  return f
+end
+
+-- Thème Forever : le bouton rouge du jeu ; un texte trop large prend la
+-- petite police.
+local function gameButton(parent, text, width, height, onClick)
+  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  b:SetSize(width or 120, height or 26)
+  b.fitWidth = (width or 120) - 8
+  local setText = b.SetText
+  local function fit(self)
+    local small = self.text and self.text:GetStringWidth() > self.fitWidth
+    self:SetNormalFontObject(small and GameFontNormalSmall or GameFontNormal)
+    self:SetHighlightFontObject(small and GameFontHighlightSmall or GameFontHighlight)
+    self:SetDisabledFontObject(small and GameFontDisableSmall or GameFontDisable)
+  end
+  function b:SetText(t)
+    self:SetNormalFontObject(GameFontNormal) -- mesuré d'abord en taille normale
+    setText(self, t or "")
+    self.text = self:GetFontString()
+    fit(self)
+  end
+  b:SetText(text)
+  b:SetScript("OnClick", onClick)
+  return b
+end
+
 -- makes a frame draggable by a handle (onStop: after moving)
 function S.Draggable(f, handle, onStop)
   f:SetMovable(true)
@@ -506,6 +690,7 @@ end
 -- Buttons ------------------------------------------------------------------
 -- gradient button with gloss; hover = border tweens to gold + inner glow. primary = gold
 function S.Button(parent, text, width, height, onClick, primary)
+  if S.FOREVER then return gameButton(parent, text, width, height, onClick) end
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(width or 120, height or 26)
   local border = primary and C.ring or C.trim
@@ -515,7 +700,7 @@ function S.Button(parent, text, width, height, onClick, primary)
   gloss:SetTexture(MEDIA .. "Gloss")
   local glow = b:CreateTexture(nil, "ARTWORK", nil, 2)
   glow:SetPoint("TOPLEFT", 1, -1); glow:SetPoint("BOTTOMRIGHT", -1, 1)
-  gradient(glow, { 0.61, 0.92, 0.24, 0 }, { 0.61, 0.92, 0.24, primary and 0.3 or 0.18 })
+  gradient(glow, { C.wash[1], C.wash[2], C.wash[3], 0 }, { C.wash[1], C.wash[2], C.wash[3], primary and 0.3 or 0.18 })
   glow:SetBlendMode("ADD")
   S.HoverFade(b, glow)
 
@@ -611,7 +796,7 @@ function S.Check(parent, label, size)
   glow:SetBlendMode("ADD")
   glow:SetPoint("CENTER")
   glow:SetSize(size * 2.2, size * 2.2)
-  glow:SetVertexColor(0.55, 0.95, 0.25, 0.6)
+  glow:SetVertexColor(C.glow[1], C.glow[2], C.glow[3], 0.6)
   -- check mark drawn with two rotated lines (the game font has no check glyph)
   c.mark = CreateFrame("Frame", nil, c)
   c.mark:SetAllPoints()
@@ -687,7 +872,7 @@ function S.Slider(parent, width, min, max, label, onChange)
   glow:SetTexture(MEDIA .. "Glow")
   glow:SetBlendMode("ADD")
   glow:SetSize(30, 30)
-  glow:SetVertexColor(0.55, 0.95, 0.25, 0.6)
+  glow:SetVertexColor(C.glow[1], C.glow[2], C.glow[3], 0.6)
   local thumb = s:CreateTexture(nil, "OVERLAY", nil, 2)
   thumb:SetTexture(WHITE)
   thumb:SetSize(8, 16)

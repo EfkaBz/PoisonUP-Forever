@@ -78,9 +78,15 @@ end
 function W.Window(frame)
   if frame.poisonUpSkinned then return frame end
   frame.poisonUpSkinned = true
+  -- Thème Forever : la boîte de dialogue dorée du jeu.
+  if S.FOREVER then
+    S.Backdrop(frame, S.DIALOG)
+    frame:HookScript("OnShow", function(self) S.AnimateOpen(self, 0, -12) end)
+    return frame
+  end
   S.Shadow(frame, 14, 0.7)
   -- Halo vert très léger autour de la couverture, pour la faire luire.
-  local aura = S.Shadow(frame, 18, 0.16, { 0.45, 0.9, 0.2 })
+  local aura = S.Shadow(frame, 18, 0.16, { C.glow[1] * 0.8, C.glow[2] * 0.95, C.glow[3] * 0.8 })
   aura:SetFrameLevel(math.max(0, frame:GetFrameLevel() - 1))
   S.Rounded(frame, 12)
 
@@ -105,7 +111,7 @@ function W.Window(frame)
   gem:SetTexture(MEDIA .. "Gem")
   gem:SetSize(14, 14)
   gem:SetPoint("CENTER", frame, "TOP", 0, -2)
-  gem:SetVertexColor(0.55, 0.95, 0.25, 1)
+  gem:SetVertexColor(color(C.glow))
   local setting = frame.corners:CreateTexture(nil, "OVERLAY", nil, 4)
   setting:SetTexture(MEDIA .. "Gem")
   setting:SetSize(20, 20)
@@ -116,7 +122,7 @@ function W.Window(frame)
   halo:SetBlendMode("ADD")
   halo:SetSize(46, 46)
   halo:SetPoint("CENTER", gem)
-  halo:SetVertexColor(0.55, 0.95, 0.25, 0.6)
+  halo:SetVertexColor(C.glow[1], C.glow[2], C.glow[3], 0.6)
   local clock = math.random() * 6
   frame.corners:SetScript("OnUpdate", function(_, elapsed)
     clock = clock + elapsed
@@ -134,6 +140,8 @@ end
 
 -- Page de vélin vieilli derrière le contenu, bordée de bronze.
 function W.Inset(frame)
+  -- Thème Forever : petit panneau sombre à fine bordure dorée.
+  if S.FOREVER then return S.Backdrop(frame, S.SMALL, { 1, 1, 1, 0.85 }) end
   S.Rounded(frame, 6, { 0, 0, 0, 1 }, { 0, 0, 0, 1 },
     { C.trim[1], C.trim[2], C.trim[3], 0.85 })
   local page = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
@@ -171,9 +179,20 @@ end
 -- CASE À COCHER
 -- =========================================================
 -- Coche verte qui apparaît en fondu avec un éclat ; le libellé est cliquable.
+-- Thème Forever : la case à cocher du jeu, même interface pour l'appelant.
+local function GameCheck(parent, label, col)
+  local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+  check:SetSize(22, 22)
+  check:SetHitRectInsets(0, 0, 0, 0)
+  if check.Text then check.Text:SetText("") end
+  if check.text then check.text:SetText("") end
+  return check
+end
+
 function W.Check(parent, label, col)
-  local check = S.Check(parent, nil, 16)
+  local check = S.FOREVER and GameCheck(parent) or S.Check(parent, nil, 16)
   local base = col or C.text
+  if S.FOREVER then check.SetBorderColor = function() end end
 
   check.label = S.Text(check, 12)
   check.label:SetTextColor(color(base))
@@ -214,6 +233,16 @@ end
 -- =========================================================
 -- Piste sombre, remplissage vert en dégradé, poignée lumineuse avec halo au
 -- survol. Titre à gauche, valeur à droite, juste au-dessus de la piste.
+-- Thème Forever : la barre et la poignée du jeu.
+local function GameSliderLook(slider)
+  slider:SetHeight(17)
+  S.Backdrop(slider, S.SLIDER)
+  local thumb = slider:CreateTexture(nil, "OVERLAY")
+  thumb:SetTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  thumb:SetSize(32, 32)
+  slider:SetThumbTexture(thumb)
+end
+
 function W.Slider(parent, label, minValue, maxValue, step, format)
   local slider = CreateFrame("Slider", nil, parent)
   slider:SetOrientation("HORIZONTAL")
@@ -223,7 +252,16 @@ function W.Slider(parent, label, minValue, maxValue, step, format)
   slider:SetValueStep(step)
   if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
   slider:EnableMouseWheel(true)
+  if S.FOREVER then
+    GameSliderLook(slider)
+  else
+    W.SliderLook(slider)
+  end
+  return W.SliderText(slider, label, step, format)
+end
 
+-- Habillage maison du curseur.
+function W.SliderLook(slider)
   local track = CreateFrame("Frame", nil, slider)
   track:SetPoint("LEFT"); track:SetPoint("RIGHT"); track:SetHeight(6)
   track:SetFrameLevel(slider:GetFrameLevel())
@@ -253,7 +291,7 @@ function W.Slider(parent, label, minValue, maxValue, step, format)
   glow:SetBlendMode("ADD")
   glow:SetSize(34, 34)
   glow:SetPoint("CENTER")
-  glow:SetVertexColor(0.55, 0.95, 0.25, 1)
+  glow:SetVertexColor(color(C.glow))
 
   local setting = knob:CreateTexture(nil, "ARTWORK", nil, 0)
   setting:SetTexture(MEDIA .. "Gem")
@@ -287,7 +325,10 @@ function W.Slider(parent, label, minValue, maxValue, step, format)
       fill:SetAlpha(1)
     end })
   end)
+end
 
+-- Titre, valeur, molette : communs aux deux thèmes.
+function W.SliderText(slider, label, step, format)
   slider.title = S.Text(slider, 12)
   slider.title:SetPoint("BOTTOMLEFT", slider, "TOPLEFT", 0, 5)
   slider.title:SetText(label or "")
@@ -328,18 +369,23 @@ local openDropdown
 function W.Dropdown(parent, width)
   local dropdown = CreateFrame("Button", nil, parent)
   dropdown:SetSize(width or 150, 24)
-  S.Box(dropdown, { C.btn1, C.btn2 }, C.trim)
+  if S.FOREVER then
+    -- Thème Forever : petit panneau sombre à fine bordure dorée.
+    S.Backdrop(dropdown, S.SMALL, nil, C.trim)
+  else
+    S.Box(dropdown, { C.btn1, C.btn2 }, C.trim)
 
-  local gloss = dropdown:CreateTexture(nil, "ARTWORK", nil, 1)
-  gloss:SetPoint("TOPLEFT", 1, -1); gloss:SetPoint("BOTTOMRIGHT", -1, 1)
-  gloss:SetTexture(MEDIA .. "Gloss")
-  local glow = dropdown:CreateTexture(nil, "ARTWORK", nil, 2)
-  glow:SetPoint("TOPLEFT", 1, -1); glow:SetPoint("BOTTOMRIGHT", -1, 1)
-  S.Gradient(glow, { 0.61, 0.92, 0.24, 0 }, { 0.61, 0.92, 0.24, 0.16 })
-  glow:SetBlendMode("ADD")
-  S.HoverFade(dropdown, glow)
+    local gloss = dropdown:CreateTexture(nil, "ARTWORK", nil, 1)
+    gloss:SetPoint("TOPLEFT", 1, -1); gloss:SetPoint("BOTTOMRIGHT", -1, 1)
+    gloss:SetTexture(MEDIA .. "Gloss")
+    local glow = dropdown:CreateTexture(nil, "ARTWORK", nil, 2)
+    glow:SetPoint("TOPLEFT", 1, -1); glow:SetPoint("BOTTOMRIGHT", -1, 1)
+    S.Gradient(glow, { C.wash[1], C.wash[2], C.wash[3], 0 }, { C.wash[1], C.wash[2], C.wash[3], 0.16 })
+    glow:SetBlendMode("ADD")
+    S.HoverFade(dropdown, glow)
+  end
 
-  dropdown.label = W.Text(dropdown, NONE or "Aucun", C.text)
+  dropdown.label = W.Text(dropdown, NS.L.NONE_SET, C.text)
   dropdown.label:SetPoint("LEFT", 8, 0)
   dropdown.label:SetPoint("RIGHT", -20, 0)
   dropdown.label:SetWordWrap(false)
@@ -390,8 +436,12 @@ function W.Dropdown(parent, width)
   list:SetWidth(dropdown:GetWidth())
   list:EnableMouse(true)
   list:Hide()
-  S.Shadow(list, 10, 0.6)
-  S.Rounded(list, 6)
+  if S.FOREVER then
+    S.Backdrop(list, S.SMALL)
+  else
+    S.Shadow(list, 10, 0.6)
+    S.Rounded(list, 6)
+  end
   dropdown.list = list
   list.rows = {}
 
@@ -410,7 +460,7 @@ function W.Dropdown(parent, width)
   end)
 
   function dropdown:SetSelection(text, icon)
-    self.label:SetText(text or (NONE or "Aucun"))
+    self.label:SetText(text or (NS.L.NONE_SET))
     if icon then
       self.icon:SetTexture(icon)
       self.icon:Show()
@@ -519,7 +569,7 @@ function W.TabBar(parent, names, onSelect)
   halo:SetBlendMode("ADD")
   halo:SetPoint("TOPLEFT", -10, 10)
   halo:SetPoint("BOTTOMRIGHT", 10, -10)
-  halo:SetVertexColor(0.55, 0.95, 0.25, 0.45)
+  halo:SetVertexColor(C.glow[1], C.glow[2], C.glow[3], 0.45)
 
   for index, name in ipairs(names) do
     local tab = CreateFrame("Button", nil, parent)
@@ -527,11 +577,11 @@ function W.TabBar(parent, names, onSelect)
 
     tab.wash = tab:CreateTexture(nil, "BACKGROUND", nil, 1)
     tab.wash:SetAllPoints()
-    S.Gradient(tab.wash, { 0.61, 0.92, 0.24, 0 }, { 0.61, 0.92, 0.24, 0.16 })
+    S.Gradient(tab.wash, { C.wash[1], C.wash[2], C.wash[3], 0 }, { C.wash[1], C.wash[2], C.wash[3], 0.16 })
 
     tab.hover = tab:CreateTexture(nil, "BACKGROUND", nil, 2)
     tab.hover:SetAllPoints()
-    S.Gradient(tab.hover, { 0.61, 0.92, 0.24, 0 }, { 0.61, 0.92, 0.24, 0.10 })
+    S.Gradient(tab.hover, { C.wash[1], C.wash[2], C.wash[3], 0 }, { C.wash[1], C.wash[2], C.wash[3], 0.10 })
     S.HoverFade(tab, tab.hover)
 
     tab.label = S.Text(tab, 13)

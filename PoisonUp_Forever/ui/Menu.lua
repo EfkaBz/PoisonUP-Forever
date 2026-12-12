@@ -106,6 +106,7 @@ local function Dress(button)
       if NS.UpdateQuickMacro then NS.UpdateQuickMacro() end
     end
 
+    if NS.RememberUsed then NS.RememberUsed(self.itemID, offhand and "oh" or "mh") end
     NS.Announce(self.itemID, slot)
     -- La barre reste ouverte : on la referme soi-même avec le bouton.
   end)
