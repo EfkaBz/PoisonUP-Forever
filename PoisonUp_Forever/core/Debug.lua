@@ -1,7 +1,7 @@
 -- Debug.lua - PoisonUp (Forever) - par Daeler
 -- Outils de diagnostic, à part du reste : sonde des macros (mode debug) et
--- commandes /poisonup status, wf et perf. Les sorties de diagnostic restent
--- en français : elles servent au développement, pas au joueur.
+-- commandes /poisonup status, wf et perf. Les sorties de diagnostic sont
+-- en anglais, quelle que soit la langue : elles servent aux rapports de bug.
 
 local ADDON_NAME, NS = ...
 local L = NS.L
@@ -15,7 +15,7 @@ local L = NS.L
 NS.lastMacroRun = nil
 function PoisonUpForever_MacroRan(what)
   NS.lastMacroRun = { time = GetTime(), item = what }
-  NS.Debug("macro exécutée jusqu'au bout (" .. tostring(what) .. ")")
+  NS.Debug("macro ran to the end (" .. tostring(what) .. ")")
 end
 
 -- Ligne ajoutée à la fin des macros, en mode debug seulement.
@@ -35,20 +35,20 @@ function NS.DebugCommand(command)
     end
     local inCombat = InCombatLockdown and InCombatLockdown()
     local wf = NS.enchantState and NS.enchantState.mh and NS.enchantState.mh.windfury
-    NS.Print("Furie-des-vents | combat=" .. Show(inCombat)
+    NS.Print("Windfury | combat=" .. Show(inCombat)
       .. " | shaman=" .. Show(NS.ShamanInGroup and NS.ShamanInGroup())
       .. " | option=" .. Show(db.showWindfuryIndicator))
-    print("  carré (état gardé) : " .. (wf and (Show(wf.active) .. " " .. Show(wf.label)) or "nil"))
+    print("  square (cached state): " .. (wf and (Show(wf.active) .. " " .. Show(wf.label)) or "nil"))
     local okAura, aura = pcall(NS.WindfuryAura)
-    print("  lecture directe : " .. (not okAura and ("erreur " .. Show(aura))
-      or aura and Show(aura.label) or "absent"))
+    print("  direct read: " .. (not okAura and ("error " .. Show(aura))
+      or aura and Show(aura.label) or "missing"))
     local probe = NS.WindfuryProbe and select(2, pcall(NS.WindfuryProbe))
     if type(probe) == "table" then
-      print("  auras secrètes : " .. Show(probe.aurasSecret) .. " | mémoire : " .. Show(probe.cache))
+      print("  secret auras: " .. Show(probe.aurasSecret) .. " | memory: " .. Show(probe.cache))
       for _, line in ipairs(probe.ids or {}) do print("  " .. line) end
     end
     for name, err in pairs(db.tickErrors or {}) do
-      print("  |cffff4040erreur " .. name .. "|r : " .. Show(err))
+      print("  |cffff4040error " .. name .. "|r : " .. Show(err))
     end
   elseif command == "perf" then
     -- Temps passé par étape du minuteur d'une seconde, puis remise à zéro.
@@ -59,21 +59,21 @@ function NS.DebugCommand(command)
     end
     NS.perf = {}
   elseif command == "status" then
-    NS.Print("objets détectés dans les sacs : " .. #NS.Inventory()
-      .. " | boutons XML : " .. (NS.xmlMissing and "NON" or "oui"))
+    NS.Print("items found in bags: " .. #NS.Inventory()
+      .. " | XML buttons: " .. (NS.xmlMissing and "NO" or "yes"))
     print("  " .. L.MAINHAND .. " : "
-      .. (NS.EquippedName(NS.SLOT_MAINHAND) or "|cffff4040RIEN|r"))
+      .. (NS.EquippedName(NS.SLOT_MAINHAND) or "|cffff4040NOTHING|r"))
     print("  " .. L.OFFHAND .. " : "
-      .. (NS.EquippedName(NS.SLOT_OFFHAND) or "|cffff4040RIEN|r"))
+      .. (NS.EquippedName(NS.SLOT_OFFHAND) or "|cffff4040NOTHING|r"))
     local first = _G["PoisonUpForever_Item1"]
     if first and first.itemID then
-      print("  clic gauche -> " .. NS.DescribeWiring(first, "1"))
-      print("  clic droit  -> " .. NS.DescribeWiring(first, "2"))
+      print("  left click  -> " .. NS.DescribeWiring(first, "1"))
+      print("  right click -> " .. NS.DescribeWiring(first, "2"))
     end
     -- Bouton rapide : visibilité et macros réellement posées sur le bouton.
     local quick = NS.quickButton
     if quick then
-      print(("  bouton rapide : affiché=%s option=%s type1=%s type2=%s"):format(
+      print(("  quick button: shown=%s option=%s type1=%s type2=%s"):format(
         tostring(quick:IsShown()), tostring(NS.DB().showQuickButton),
         tostring(quick:GetAttribute("type1")), tostring(quick:GetAttribute("type2"))))
       for _, attribute in ipairs({ "macrotext1", "macrotext2" }) do
@@ -84,38 +84,38 @@ function NS.DebugCommand(command)
     end
     -- État des poisons posés, et par quelle voie il a été obtenu.
     local db = NS.DB()
-    print(("  carrés : option=%s verrouillés=%s combat=%s affichés=%s main gauche suivie=%s"):format(
+    print(("  squares: option=%s locked=%s combat=%s shown=%s off hand tracked=%s"):format(
       tostring(db.showIndicators), tostring(db.indicatorsLocked),
       tostring(InCombatLockdown and InCombatLockdown()),
       tostring(NS.indicators and NS.indicators:IsShown()), tostring(db.checkOffHand)))
     local state = NS.WeaponEnchants()
     for _, hand in ipairs({ { "mh", L.MAINHAND }, { "oh", L.OFFHAND } }) do
       local slot = state[hand[1]]
-      print(("  %s : actif=%s reste=%s charges=%s source=%s %s"):format(
+      print(("  %s: active=%s left=%s charges=%s source=%s %s"):format(
         hand[2], tostring(slot.active), NS.FormatTime(slot.remaining), tostring(slot.charges),
-        slot.fromTooltip and "infobulle" or "API",
+        slot.fromTooltip and "tooltip" or "API",
         slot.label and ("| " .. slot.label) or ""))
       local wf = slot.windfury or {}
-      print(("    furie-des-vents : actif=%s %s"):format(
+      print(("    windfury: active=%s %s"):format(
         tostring(wf.active), wf.label and ("| " .. wf.label) or ""))
       local stone = slot.stone or {}
-      print(("    pierre/huile : actif=%s reste=%s %s"):format(
+      print(("    stone/oil: active=%s left=%s %s"):format(
         tostring(stone.active), NS.FormatTime(stone.remaining),
         stone.label and ("| " .. stone.label) or ""))
     end
     local aura = NS.WindfuryAura and NS.WindfuryAura()
-    print("  buff furie-des-vents : " .. (aura and aura.label or "aucun"))
+    print("  windfury buff: " .. (aura and aura.label or "none"))
     -- Réponse brute de GetWeaponEnchantInfo, valeur par valeur.
     local raw = { pcall(GetWeaponEnchantInfo) }
     local parts = {}
     for index = 2, #raw do parts[#parts + 1] = tostring(raw[index]) end
-    print("  API brute : " .. table.concat(parts, ", "))
+    print("  raw API: " .. table.concat(parts, ", "))
     -- Lignes brutes de l'infobulle de l'arme : pour voir où le jeu écrit
     -- les charges.
     if C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
       local ok, data = pcall(C_TooltipInfo.GetInventoryItem, "player", NS.SLOT_MAINHAND)
       if ok and type(data) == "table" then
-        print("  infobulle " .. L.MAINHAND .. " :")
+        print("  tooltip " .. L.MAINHAND .. ":")
         for _, line in ipairs(data.lines or {}) do
           if TooltipUtil and TooltipUtil.SurfaceArgs then pcall(TooltipUtil.SurfaceArgs, line) end
           if type(line.leftText) == "string" and line.leftText ~= "" then

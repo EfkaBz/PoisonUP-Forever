@@ -1,5 +1,6 @@
 -- Locale.lua - PoisonUp (Forever) - par Daeler
--- Anglais, français, allemand, espagnol, italien, portugais et russe. La
+-- Anglais, français, allemand, espagnol, italien, portugais et russe ; coréen
+-- et chinois dans Locale_Asia.lua. La
 -- langue du client par défaut, ou celle choisie dans les options. Les noms d'objets ne sont jamais traduits ici : ils viennent du client
 -- via les itemID, ce qui évite toute la table de traduction de l'addon TBC.
 
@@ -67,7 +68,7 @@ local enUS = {
   OPT_LOCK_FREE        = "Lock the free button",
   OPT_SCALE            = "Scale",
   OPT_ALPHA            = "Alpha",
-  OPT_ANNOUNCE         = "Announce the chosen poison in chat",
+  OPT_ANNOUNCE         = "Announce the applied poison in chat",
   OPT_HOVER_SECTION    = "Menu on hover:",
   OPT_HOVER            = "Show the bar when the mouse passes over the button",
   OPT_AUTOHIDE_SECTION = "Auto hide:",
@@ -87,6 +88,7 @@ local enUS = {
   POS_BOTTOMRIGHT      = "Bottom right",
   MENU_SPACING         = "Spacing between buttons",
   MENU_VERTICAL        = "Vertical menu (icons stacked)",
+  MENU_COMBAT          = "Allow opening in combat (area stays clickable when hidden)",
   ALL_UNLOCKED         = "Everything unlocked: drag the buttons, squares and alert frame to move them.",
   ALL_LOCKED           = "Everything locked.",
   MENU_TOOLTIP         = "Tooltip:",
@@ -107,8 +109,8 @@ local enUS = {
   TIMER_ENABLED        = "Warnings enabled",
   TIMER_CHAT           = "Chat",
   TIMER_ERROR          = "Error frame",
-  TIMER_AURA           = "Aura frame",
-  TIMER_AURA_LOCK      = "Lock the aura frame",
+  TIMER_AURA           = "Alert frame",
+  TIMER_AURA_LOCK      = "Lock the alert frame",
   IND_SECTION          = "Weapon squares:",
   IND_SHOW             = "Show a square per weapon that needs poison",
   IND_STONES           = "Also show squares for stones / oils",
@@ -120,7 +122,6 @@ local enUS = {
   IND_SIZE             = "Square size",
   IND_FADE             = "Opacity when the poison is about to expire",
   IND_SHOW_CHARGES     = "Show the remaining charges on the squares",
-  IND_WARN_CHARGES     = "Show the square (faded) at this many charges or fewer",
   IND_CHARGES_OFF      = "Off",
   IND_HINT             = "Drag to move - lock them again in the Options tab",
 
@@ -137,21 +138,21 @@ local frFR = {
   MAINHAND             = "Main droite",
   OFFHAND              = "Main gauche",
   EMPTY                = "Rien d'utilisable dans vos sacs.",
-  NO_WEAPON            = "Aucune arme en %s : il n'y a rien à empoisonner.",
-  APPLIED              = "%s appliqué en %s.",
+  NO_WEAPON            = "%s : aucune arme équipée, rien à empoisonner.",
+  APPLIED              = "%s appliqué (%s).",
 
   CAT_DP               = "Poison mortel",
   CAT_IP               = "Poison instantané",
-  CAT_WP               = "Poison de blessure",
-  CAT_CP               = "Poison paralysant",
-  CAT_MP               = "Poison hébétant",
+  CAT_WP               = "Poison douloureux",
+  CAT_CP               = "Poison affaiblissant",
+  CAT_MP               = "Poison de distraction mentale",
   CAT_AP               = "Poison anesthésiant",
   CAT_OP               = "Poison occulte",
   CAT_NP               = "Poison engourdissant",
   CAT_TP               = "Poison atrophiant",
   CAT_SP               = "Poison sébacé",
   CAT_SS               = "Pierres à aiguiser",
-  CAT_WS               = "Pierres de gravier",
+  CAT_WS               = "Cailloux (masses)",
   CAT_OIL              = "Huiles",
 
   TT_LEFT              = "Clic gauche : ouvrir la barre de poisons",
@@ -165,10 +166,10 @@ local frFR = {
   QUICK_TITLE          = "Sets de poison",
   QUICK_EMPTY          = "Aucun set défini.",
 
-  WARN_EXPIRED         = "%s n'a plus de poison !",
-  WARN_SOON            = "Le poison de %s expire dans %s.",
-  AURA_HINT            = "Glissez pour déplacer - reverrouillez dans l'onglet Timer",
-  AURA_SAMPLE          = "Poison de main droite bientôt expiré",
+  WARN_EXPIRED         = "%s : plus de poison !",
+  WARN_SOON            = "%s : le poison expire dans %s.",
+  AURA_HINT            = "Glissez pour déplacer - reverrouillez dans l'onglet Minuteur",
+  AURA_SAMPLE          = "Main droite : poison bientôt expiré",
 
   COMBAT_LATER         = "Barre figée en combat, elle se mettra à jour ensuite.",
   WELCOME              = "chargé. /poisonup pour les options.",
@@ -183,7 +184,7 @@ local frFR = {
   CLOSE                = "Fermer",
   TAB_OPTIONS          = "Options",
   TAB_MENU             = "Menu",
-  TAB_TIMER            = "Timer",
+  TAB_TIMER            = "Minuteur",
   TAB_PRESETS          = "Sets de poison",
 
   OPT_ENABLE           = "Activer PoisonUp",
@@ -191,19 +192,19 @@ local frFR = {
   OPT_MINIMAP          = "Afficher le bouton PoisonUp sur la mini-carte",
   OPT_FREE             = "Afficher le bouton libre",
   OPT_RESET_POS        = "Réinitialiser la position",
-  OPT_LOCK_FREE        = "Bloquer le bouton libre",
+  OPT_LOCK_FREE        = "Verrouiller le bouton libre",
   OPT_SCALE            = "Échelle",
-  OPT_ALPHA            = "Alpha",
-  OPT_ANNOUNCE         = "Afficher les poisons choisis sur le chat",
-  OPT_HOVER_SECTION    = "Menu après survol (bouton libre) :",
-  OPT_HOVER            = "Afficher le menu lorsque l'on passe la souris dessus",
+  OPT_ALPHA            = "Opacité",
+  OPT_ANNOUNCE         = "Annoncer le poison appliqué dans le chat",
+  OPT_HOVER_SECTION    = "Menu au survol :",
+  OPT_HOVER            = "Afficher la barre quand la souris passe sur le bouton",
   OPT_AUTOHIDE_SECTION = "Masquer automatiquement :",
-  OPT_AUTOHIDE         = "Masquer le menu automatiquement lors de l'entrée en combat",
+  OPT_AUTOHIDE         = "Masquer la barre automatiquement à l'entrée en combat",
 
-  MENU_PARENT          = "Cadre parent du menu des poisons :",
+  MENU_PARENT          = "Bouton d'où sort la barre de poisons :",
   MENU_PARENT_FREE     = "Bouton libre",
   MENU_PARENT_MINIMAP  = "Bouton sur la mini-carte",
-  MENU_POSITION        = "Position du menu :",
+  MENU_POSITION        = "Position de la barre :",
   POS_TOPLEFT          = "En haut à gauche",
   POS_TOP              = "En haut",
   POS_TOPRIGHT         = "En haut à droite",
@@ -214,28 +215,29 @@ local frFR = {
   POS_BOTTOMRIGHT      = "En bas à droite",
   MENU_SPACING         = "Espacement entre les boutons",
   MENU_VERTICAL        = "Menu vertical (icônes empilées)",
+  MENU_COMBAT          = "Ouvrir en combat (masquée, la zone reste cliquable)",
   ALL_UNLOCKED         = "Tout est déverrouillé : glissez les boutons, carrés et cadre d'alerte pour les déplacer.",
   ALL_LOCKED           = "Tout est verrouillé.",
   MENU_TOOLTIP         = "Bulle d'aide :",
   MENU_TOOLTIP_FULL    = "Entière",
   MENU_TOOLTIP_NAME    = "Nom uniquement",
-  MENU_QUICK_SECTION   = "Barre de poisons face au bouton rapide :",
-  MENU_OVERWRITE       = "Écraser les sets préétablis",
-  MENU_OVERWRITE_NOTE  = "Si coché, appliquer un poison depuis le menu remplace aussi l'entrée correspondante du set Défaut.",
-  MENU_SORTING         = "Button Sorting",
+  MENU_QUICK_SECTION   = "Barre de poisons et bouton rapide :",
+  MENU_OVERWRITE       = "Écraser les sets enregistrés",
+  MENU_OVERWRITE_NOTE  = "Si coché, appliquer un poison depuis la barre remplace aussi l'entrée correspondante du set Défaut.",
+  MENU_SORTING         = "Ordre des boutons",
   SORTING_HINT         = "Ordre des types de poison dans la barre.",
 
-  TIMER_SHOW           = "Afficher le temps restant pour les poisons expirants",
+  TIMER_SHOW           = "Afficher le temps restant des poisons",
   TIMER_THRESHOLD      = "Seuil d'avertissement (minutes)",
-  TIMER_FISHING        = "Ignorer les avertissements lors de la pêche",
+  TIMER_FISHING        = "Ignorer les avertissements pendant la pêche",
   TIMER_INSTANCE       = "Avertir seulement en instance, arène ou champ de bataille",
   TIMER_WEAPONS        = "Armes à vérifier :",
-  TIMER_CHANNELS       = "Afficher un avertissement du temps des poisons via :",
+  TIMER_CHANNELS       = "Afficher les avertissements de poison via :",
   TIMER_ENABLED        = "Avertissements activés",
   TIMER_CHAT           = "Discussion",
-  TIMER_ERROR          = "Frame d'erreur",
-  TIMER_AURA           = "Aura",
-  TIMER_AURA_LOCK      = "Bloquer la frame d'aura",
+  TIMER_ERROR          = "Message d'erreur (haut de l'écran)",
+  TIMER_AURA           = "Cadre d'alerte",
+  TIMER_AURA_LOCK      = "Verrouiller le cadre d'alerte",
   IND_SECTION          = "Carrés d'arme :",
   IND_SHOW             = "Afficher un carré par arme à réempoisonner",
   IND_STONES           = "Afficher aussi les carrés pierres / huiles",
@@ -243,11 +245,10 @@ local frFR = {
   IND_OOC              = "Afficher aussi hors combat les armes sans poison / sans pierre",
   IND_ALWAYS           = "Toujours afficher les carrés (en combat et hors combat)",
   IND_WINDFURY         = "Afficher un carré Totem Furie-des-vents (shaman groupé)",
-  IND_LOCK             = "Bloquer les carrés",
+  IND_LOCK             = "Verrouiller les carrés",
   IND_SIZE             = "Taille des carrés",
   IND_FADE             = "Opacité quand le poison va bientôt expirer",
   IND_SHOW_CHARGES     = "Afficher les charges restantes sur les carrés",
-  IND_WARN_CHARGES     = "Afficher le carré (estompé) à ce nombre de charges ou moins",
   IND_CHARGES_OFF      = "Désactivé",
   IND_HINT             = "Glissez pour déplacer - reverrouillez dans l'onglet Options",
 
@@ -256,7 +257,7 @@ local frFR = {
   PRESET_CTRL          = "CTRL",
   PRESET_ALT           = "Touche ALT",
   PRESET_SHOW_QUICK    = "Afficher le bouton rapide",
-  PRESET_LOCK_QUICK    = "Bloquer le bouton rapide",
+  PRESET_LOCK_QUICK    = "Verrouiller le bouton rapide",
 }
 
 local deDE = {
@@ -320,7 +321,7 @@ local deDE = {
   OPT_LOCK_FREE        = "Freien Knopf sperren",
   OPT_SCALE            = "Skalierung",
   OPT_ALPHA            = "Deckkraft",
-  OPT_ANNOUNCE         = "Gewähltes Gift im Chat ankündigen",
+  OPT_ANNOUNCE         = "Aufgetragenes Gift im Chat ankündigen",
   OPT_HOVER_SECTION    = "Menü beim Überfahren:",
   OPT_HOVER            = "Leiste zeigen, wenn die Maus über den Knopf fährt",
   OPT_AUTOHIDE_SECTION = "Automatisch ausblenden:",
@@ -340,6 +341,7 @@ local deDE = {
   POS_BOTTOMRIGHT      = "Unten rechts",
   MENU_SPACING         = "Abstand zwischen den Knöpfen",
   MENU_VERTICAL        = "Vertikales Menü (Symbole gestapelt)",
+  MENU_COMBAT          = "Im Kampf öffnen (Bereich bleibt verborgen anklickbar)",
   ALL_UNLOCKED         = "Alles entsperrt: Knöpfe, Quadrate und Warnrahmen zum Verschieben ziehen.",
   ALL_LOCKED           = "Alles gesperrt.",
   MENU_TOOLTIP         = "Tooltip:",
@@ -373,7 +375,6 @@ local deDE = {
   IND_SIZE             = "Größe der Quadrate",
   IND_FADE             = "Deckkraft, wenn das Gift bald abläuft",
   IND_SHOW_CHARGES     = "Verbleibende Aufladungen auf den Quadraten zeigen",
-  IND_WARN_CHARGES     = "Quadrat (abgeblendet) ab so vielen Aufladungen zeigen",
   IND_CHARGES_OFF      = "Aus",
   IND_HINT             = "Ziehen zum Verschieben - im Reiter Optionen wieder sperren",
 
@@ -386,18 +387,14 @@ local deDE = {
 
   LANGUAGE             = "Sprache",
   LANG_AUTO            = "Automatisch",
-  LANG_RELOAD          = "Neu laden",
-  LANG_CHANGED         = "Sprache geändert: lade die Oberfläche neu, um sie anzuwenden.",
-  WARRIOR_SETS         = "Stein-Sets",
-  WARRIOR_CLEARED      = "alle Stein-Sets gelöscht.",
 }
 
 local esES = {
   MAINHAND             = "Mano principal",
   OFFHAND              = "Mano secundaria",
   EMPTY                = "No hay nada útil en tus bolsas.",
-  NO_WEAPON            = "Nada equipado en %s: no hay nada que envenenar.",
-  APPLIED              = "%s aplicado en %s.",
+  NO_WEAPON            = "%s: no hay arma que envenenar.",
+  APPLIED              = "%s aplicado (%s).",
 
   CAT_DP               = "Veneno mortal",
   CAT_IP               = "Veneno instantáneo",
@@ -424,8 +421,8 @@ local esES = {
   QUICK_TITLE          = "Conjuntos de venenos",
   QUICK_EMPTY          = "Aún no hay ningún conjunto.",
 
-  WARN_EXPIRED         = "¡%s ya no tiene veneno!",
-  WARN_SOON            = "El veneno de %s expira en %s.",
+  WARN_EXPIRED         = "%s: ¡ya no tiene veneno!",
+  WARN_SOON            = "%s: el veneno expira en %s.",
   AURA_HINT            = "Arrastra para mover - vuelve a bloquearlo en la pestaña Temporizador",
   AURA_SAMPLE          = "Veneno de la mano principal a punto de expirar",
 
@@ -453,7 +450,7 @@ local esES = {
   OPT_LOCK_FREE        = "Bloquear el botón libre",
   OPT_SCALE            = "Escala",
   OPT_ALPHA            = "Opacidad",
-  OPT_ANNOUNCE         = "Anunciar el veneno elegido en el chat",
+  OPT_ANNOUNCE         = "Anunciar el veneno aplicado en el chat",
   OPT_HOVER_SECTION    = "Menú al pasar el ratón:",
   OPT_HOVER            = "Mostrar la barra al pasar el ratón sobre el botón",
   OPT_AUTOHIDE_SECTION = "Ocultar automáticamente:",
@@ -473,6 +470,7 @@ local esES = {
   POS_BOTTOMRIGHT      = "Abajo der.",
   MENU_SPACING         = "Espacio entre botones",
   MENU_VERTICAL        = "Menú vertical (iconos apilados)",
+  MENU_COMBAT          = "Abrir en combate (oculta, la zona sigue activa al clic)",
   ALL_UNLOCKED         = "Todo desbloqueado: arrastra los botones, cuadros y aviso para moverlos.",
   ALL_LOCKED           = "Todo bloqueado.",
   MENU_TOOLTIP         = "Descripción emergente:",
@@ -493,8 +491,8 @@ local esES = {
   TIMER_ENABLED        = "Avisos activados",
   TIMER_CHAT           = "Chat",
   TIMER_ERROR          = "Marco de errores",
-  TIMER_AURA           = "Marco de aura",
-  TIMER_AURA_LOCK      = "Bloquear el marco de aura",
+  TIMER_AURA           = "Marco de alerta",
+  TIMER_AURA_LOCK      = "Bloquear el marco de alerta",
   IND_SECTION          = "Cuadros de arma:",
   IND_SHOW             = "Mostrar un cuadro por arma que necesite veneno",
   IND_STONES           = "Mostrar también cuadros para piedras / aceites",
@@ -506,7 +504,6 @@ local esES = {
   IND_SIZE             = "Tamaño de los cuadros",
   IND_FADE             = "Opacidad cuando el veneno va a expirar",
   IND_SHOW_CHARGES     = "Mostrar las cargas restantes en los cuadros",
-  IND_WARN_CHARGES     = "Mostrar el cuadro (atenuado) con estas cargas o menos",
   IND_CHARGES_OFF      = "No",
   IND_HINT             = "Arrastra para mover - vuelve a bloquearlos en la pestaña Opciones",
 
@@ -519,18 +516,14 @@ local esES = {
 
   LANGUAGE             = "Idioma",
   LANG_AUTO            = "Automático",
-  LANG_RELOAD          = "Recargar",
-  LANG_CHANGED         = "Idioma cambiado: recarga la interfaz para aplicarlo.",
-  WARRIOR_SETS         = "Conjuntos de piedras",
-  WARRIOR_CLEARED      = "todos los conjuntos de piedras borrados.",
 }
 
 local itIT = {
   MAINHAND             = "Mano primaria",
   OFFHAND              = "Mano secondaria",
   EMPTY                = "Niente di utilizzabile nelle borse.",
-  NO_WEAPON            = "Niente equipaggiato in %s: non c'è nulla da avvelenare.",
-  APPLIED              = "%s applicato a %s.",
+  NO_WEAPON            = "%s: nessuna arma da avvelenare.",
+  APPLIED              = "%s applicato (%s).",
 
   CAT_DP               = "Veleno Mortale",
   CAT_IP               = "Veleno Istantaneo",
@@ -557,8 +550,8 @@ local itIT = {
   QUICK_TITLE          = "Set di veleni",
   QUICK_EMPTY          = "Nessun set ancora definito.",
 
-  WARN_EXPIRED         = "%s non ha più veleno!",
-  WARN_SOON            = "Il veleno della %s scade tra %s.",
+  WARN_EXPIRED         = "%s: niente più veleno!",
+  WARN_SOON            = "%s: il veleno scade tra %s.",
   AURA_HINT            = "Trascina per spostare - bloccalo di nuovo nella scheda Timer",
   AURA_SAMPLE          = "Veleno della mano primaria in scadenza",
 
@@ -586,7 +579,7 @@ local itIT = {
   OPT_LOCK_FREE        = "Blocca il pulsante libero",
   OPT_SCALE            = "Scala",
   OPT_ALPHA            = "Opacità",
-  OPT_ANNOUNCE         = "Annuncia in chat il veleno scelto",
+  OPT_ANNOUNCE         = "Annuncia in chat il veleno applicato",
   OPT_HOVER_SECTION    = "Menu al passaggio del mouse:",
   OPT_HOVER            = "Mostra la barra quando il mouse passa sul pulsante",
   OPT_AUTOHIDE_SECTION = "Nascondi automaticamente:",
@@ -606,6 +599,7 @@ local itIT = {
   POS_BOTTOMRIGHT      = "In basso a des.",
   MENU_SPACING         = "Spazio tra i pulsanti",
   MENU_VERTICAL        = "Menu verticale (icone impilate)",
+  MENU_COMBAT          = "Apri in combattimento (l'area nascosta resta cliccabile)",
   ALL_UNLOCKED         = "Tutto sbloccato: trascina pulsanti, quadrati e avviso per spostarli.",
   ALL_LOCKED           = "Tutto bloccato.",
   MENU_TOOLTIP         = "Descrizione:",
@@ -626,8 +620,8 @@ local itIT = {
   TIMER_ENABLED        = "Avvisi attivi",
   TIMER_CHAT           = "Chat",
   TIMER_ERROR          = "Riquadro errori",
-  TIMER_AURA           = "Riquadro aura",
-  TIMER_AURA_LOCK      = "Blocca il riquadro aura",
+  TIMER_AURA           = "Riquadro di avviso",
+  TIMER_AURA_LOCK      = "Blocca il riquadro di avviso",
   IND_SECTION          = "Quadrati delle armi:",
   IND_SHOW             = "Mostra un quadrato per ogni arma che ha bisogno di veleno",
   IND_STONES           = "Mostra anche i quadrati per pietre / oli",
@@ -639,7 +633,6 @@ local itIT = {
   IND_SIZE             = "Dimensione dei quadrati",
   IND_FADE             = "Opacità quando il veleno sta per scadere",
   IND_SHOW_CHARGES     = "Mostra le cariche rimanenti sui quadrati",
-  IND_WARN_CHARGES     = "Mostra il quadrato (attenuato) con queste cariche o meno",
   IND_CHARGES_OFF      = "No",
   IND_HINT             = "Trascina per spostare - bloccali di nuovo nella scheda Opzioni",
 
@@ -652,18 +645,14 @@ local itIT = {
 
   LANGUAGE             = "Lingua",
   LANG_AUTO            = "Automatica",
-  LANG_RELOAD          = "Ricarica",
-  LANG_CHANGED         = "Lingua cambiata: ricarica l'interfaccia per applicarla.",
-  WARRIOR_SETS         = "Set di pietre",
-  WARRIOR_CLEARED      = "tutti i set di pietre cancellati.",
 }
 
 local ptBR = {
   MAINHAND             = "Mão principal",
   OFFHAND              = "Mão secundária",
   EMPTY                = "Nada utilizável nas suas bolsas.",
-  NO_WEAPON            = "Nada equipado na %s: não há o que envenenar.",
-  APPLIED              = "%s aplicado em %s.",
+  NO_WEAPON            = "%s: nenhuma arma para envenenar.",
+  APPLIED              = "%s aplicado (%s).",
 
   CAT_DP               = "Veneno Mortal",
   CAT_IP               = "Veneno Instantâneo",
@@ -690,8 +679,8 @@ local ptBR = {
   QUICK_TITLE          = "Conjuntos de venenos",
   QUICK_EMPTY          = "Nenhum conjunto definido ainda.",
 
-  WARN_EXPIRED         = "%s está sem veneno!",
-  WARN_SOON            = "O veneno da %s expira em %s.",
+  WARN_EXPIRED         = "%s: sem veneno!",
+  WARN_SOON            = "%s: o veneno expira em %s.",
   AURA_HINT            = "Arraste para mover - trave de novo na aba Temporizador",
   AURA_SAMPLE          = "Veneno da mão principal expirando",
 
@@ -719,7 +708,7 @@ local ptBR = {
   OPT_LOCK_FREE        = "Travar o botão livre",
   OPT_SCALE            = "Escala",
   OPT_ALPHA            = "Opacidade",
-  OPT_ANNOUNCE         = "Anunciar o veneno escolhido no chat",
+  OPT_ANNOUNCE         = "Anunciar o veneno aplicado no chat",
   OPT_HOVER_SECTION    = "Menu ao passar o mouse:",
   OPT_HOVER            = "Mostrar a barra quando o mouse passa sobre o botão",
   OPT_AUTOHIDE_SECTION = "Ocultar automaticamente:",
@@ -739,6 +728,7 @@ local ptBR = {
   POS_BOTTOMRIGHT      = "Abaixo dir.",
   MENU_SPACING         = "Espaço entre os botões",
   MENU_VERTICAL        = "Menu vertical (ícones empilhados)",
+  MENU_COMBAT          = "Abrir em combate (oculta, a área continua clicável)",
   ALL_UNLOCKED         = "Tudo destravado: arraste os botões, quadrados e alerta para movê-los.",
   ALL_LOCKED           = "Tudo travado.",
   MENU_TOOLTIP         = "Dica:",
@@ -759,8 +749,8 @@ local ptBR = {
   TIMER_ENABLED        = "Avisos ativados",
   TIMER_CHAT           = "Chat",
   TIMER_ERROR          = "Quadro de erros",
-  TIMER_AURA           = "Quadro de aura",
-  TIMER_AURA_LOCK      = "Travar o quadro de aura",
+  TIMER_AURA           = "Quadro de alerta",
+  TIMER_AURA_LOCK      = "Travar o quadro de alerta",
   IND_SECTION          = "Quadrados das armas:",
   IND_SHOW             = "Mostrar um quadrado por arma que precisa de veneno",
   IND_STONES           = "Mostrar também quadrados para pedras / óleos",
@@ -772,7 +762,6 @@ local ptBR = {
   IND_SIZE             = "Tamanho dos quadrados",
   IND_FADE             = "Opacidade quando o veneno vai expirar",
   IND_SHOW_CHARGES     = "Mostrar as cargas restantes nos quadrados",
-  IND_WARN_CHARGES     = "Mostrar o quadrado (esmaecido) com estas cargas ou menos",
   IND_CHARGES_OFF      = "Não",
   IND_HINT             = "Arraste para mover - trave de novo na aba Opções",
 
@@ -785,10 +774,6 @@ local ptBR = {
 
   LANGUAGE             = "Idioma",
   LANG_AUTO            = "Automático",
-  LANG_RELOAD          = "Recarregar",
-  LANG_CHANGED         = "Idioma alterado: recarregue a interface para aplicar.",
-  WARRIOR_SETS         = "Conjuntos de pedras",
-  WARRIOR_CLEARED      = "todos os conjuntos de pedras apagados.",
 }
 
 local ruRU = {
@@ -796,7 +781,7 @@ local ruRU = {
   OFFHAND              = "Левая рука",
   EMPTY                = "В сумках нет ничего подходящего.",
   NO_WEAPON            = "В слоте «%s» ничего нет: нечего отравлять.",
-  APPLIED              = "%s нанесён на %s.",
+  APPLIED              = "%s нанесён (%s).",
 
   CAT_DP               = "Смертельный яд",
   CAT_IP               = "Быстродействующий яд",
@@ -851,8 +836,8 @@ local ruRU = {
   OPT_RESET_POS        = "Сбросить позицию",
   OPT_LOCK_FREE        = "Закрепить свободную кнопку",
   OPT_SCALE            = "Масштаб",
-  OPT_ALPHA            = "Прозрачность",
-  OPT_ANNOUNCE         = "Сообщать выбранный яд в чат",
+  OPT_ALPHA            = "Непрозрачность",
+  OPT_ANNOUNCE         = "Сообщать нанесённый яд в чат",
   OPT_HOVER_SECTION    = "Меню при наведении:",
   OPT_HOVER            = "Показывать панель при наведении на кнопку",
   OPT_AUTOHIDE_SECTION = "Автоскрытие:",
@@ -872,6 +857,7 @@ local ruRU = {
   POS_BOTTOMRIGHT      = "Справа снизу",
   MENU_SPACING         = "Расстояние между кнопками",
   MENU_VERTICAL        = "Вертикальное меню (значки столбиком)",
+  MENU_COMBAT          = "Открывать в бою (скрытая область остаётся активной)",
   ALL_UNLOCKED         = "Всё откреплено: перетащите кнопки, квадраты и окно предупреждения.",
   ALL_LOCKED           = "Всё закреплено.",
   MENU_TOOLTIP         = "Подсказка:",
@@ -892,8 +878,8 @@ local ruRU = {
   TIMER_ENABLED        = "Предупреждения включены",
   TIMER_CHAT           = "Чат",
   TIMER_ERROR          = "Рамка ошибок",
-  TIMER_AURA           = "Рамка ауры",
-  TIMER_AURA_LOCK      = "Закрепить рамку ауры",
+  TIMER_AURA           = "Рамка оповещения",
+  TIMER_AURA_LOCK      = "Закрепить рамку оповещения",
   IND_SECTION          = "Квадраты оружия:",
   IND_SHOW             = "Квадрат для каждого оружия, которому нужен яд",
   IND_STONES           = "Также квадраты для камней / масел",
@@ -903,9 +889,8 @@ local ruRU = {
   IND_WINDFURY         = "Квадрат тотема неистовства ветра (шаман в группе)",
   IND_LOCK             = "Закрепить квадраты",
   IND_SIZE             = "Размер квадратов",
-  IND_FADE             = "Прозрачность, когда яд скоро истечёт",
+  IND_FADE             = "Непрозрачность, когда яд скоро истечёт",
   IND_SHOW_CHARGES     = "Показывать оставшиеся заряды на квадратах",
-  IND_WARN_CHARGES     = "Показывать квадрат (затемнённым) при стольких зарядах или меньше",
   IND_CHARGES_OFF      = "Выкл.",
   IND_HINT             = "Перетащите - снова закрепите во вкладке «Настройки»",
 
@@ -918,10 +903,6 @@ local ruRU = {
 
   LANGUAGE             = "Язык",
   LANG_AUTO            = "Автоматически",
-  LANG_RELOAD          = "Перезагрузить",
-  LANG_CHANGED         = "Язык изменён: перезагрузите интерфейс, чтобы применить.",
-  WARRIOR_SETS         = "Наборы камней",
-  WARRIOR_CLEARED      = "все наборы камней удалены.",
 }
 
 -- =========================================================
@@ -934,6 +915,7 @@ local TABLES = {
   enUS = enUS, frFR = frFR, deDE = deDE, esES = esES, esMX = esES,
   itIT = itIT, ptBR = ptBR, ptPT = ptBR, ruRU = ruRU,
 }
+for code, texts in pairs(NS.ASIAN_LOCALES or {}) do TABLES[code] = texts end
 
 -- Ordre de la liste des options. Chaque langue s'écrit dans sa propre langue.
 NS.LANGUAGES = {
@@ -945,20 +927,21 @@ NS.LANGUAGES = {
   { code = "ptBR", name = "Português" },
   { code = "ruRU", name = "Русский" },
 }
+-- Coréen et chinois : proposés seulement sur le client de la même langue, les
+-- autres n'ont pas forcément la police qu'il faut.
+for _, entry in ipairs({
+  { code = "koKR", name = "한국어" },
+  { code = "zhCN", name = "简体中文" },
+  { code = "zhTW", name = "繁體中文" },
+}) do
+  if entry.code == GetLocale() then table.insert(NS.LANGUAGES, entry) end
+end
 
--- Textes communs à toutes les langues, puis ceux propres aux guerriers.
+-- Textes communs à toutes les langues.
 enUS.LANGUAGE        = "Language"
 enUS.LANG_AUTO       = "Automatic"
-enUS.LANG_RELOAD     = "Reload"
-enUS.LANG_CHANGED    = "Language changed: reload the interface to apply it."
-enUS.WARRIOR_SETS    = "Stone sets"
-enUS.WARRIOR_CLEARED = "all stone sets cleared."
 frFR.LANGUAGE        = "Langue"
 frFR.LANG_AUTO       = "Automatique"
-frFR.LANG_RELOAD     = "Recharger"
-frFR.LANG_CHANGED    = "Langue changée : rechargez l'interface pour l'appliquer."
-frFR.WARRIOR_SETS    = "Sets de pierre"
-frFR.WARRIOR_CLEARED = "tous les sets de pierre ont été effacés."
 
 -- Alerte sonore et alerte de charges basses. Le seuil de charges sert
 -- désormais aussi aux avertissements : son libellé le dit.
@@ -971,42 +954,42 @@ local ALERT_TEXTS = {
     IND_WARN_CHARGES = "Warn (and fade the square) at this many charges or fewer",
   },
   frFR = {
-    WARN_CHARGES = "Poison de %s : plus que %d charges.",
+    WARN_CHARGES = "%s : plus que %d charges de poison.",
     TIMER_SOUND = "Son",
     TIMER_SOUND_CHOICE = "Son d'alerte",
     SOUND_DING = "Ding", SOUND_PING = "Ping", SOUND_BELL = "Cloche", SOUND_WARNING = "Avertissement de raid",
     IND_WARN_CHARGES = "Prévenir (et estomper le carré) à ce nombre de charges ou moins",
   },
   deDE = {
-    WARN_CHARGES = "Gift %s: nur noch %d Aufladungen.",
+    WARN_CHARGES = "%s: nur noch %d Giftaufladungen.",
     TIMER_SOUND = "Ton",
     TIMER_SOUND_CHOICE = "Warnton",
     SOUND_DING = "Ding", SOUND_PING = "Ping", SOUND_BELL = "Glocke", SOUND_WARNING = "Schlachtzugswarnung",
     IND_WARN_CHARGES = "Ab so vielen Aufladungen warnen (und Quadrat abblenden)",
   },
   esES = {
-    WARN_CHARGES = "Veneno de %s: solo quedan %d cargas.",
+    WARN_CHARGES = "%s: solo quedan %d cargas de veneno.",
     TIMER_SOUND = "Sonido",
     TIMER_SOUND_CHOICE = "Sonido de alerta",
     SOUND_DING = "Ding", SOUND_PING = "Ping", SOUND_BELL = "Campana", SOUND_WARNING = "Aviso de banda",
     IND_WARN_CHARGES = "Avisar (y atenuar el cuadro) con estas cargas o menos",
   },
   itIT = {
-    WARN_CHARGES = "Veleno %s: restano solo %d cariche.",
+    WARN_CHARGES = "%s: restano solo %d cariche di veleno.",
     TIMER_SOUND = "Suono",
     TIMER_SOUND_CHOICE = "Suono di avviso",
     SOUND_DING = "Ding", SOUND_PING = "Ping", SOUND_BELL = "Campana", SOUND_WARNING = "Avviso d'incursione",
     IND_WARN_CHARGES = "Avvisa (e attenua il quadrato) con queste cariche o meno",
   },
   ptBR = {
-    WARN_CHARGES = "Veneno da %s: restam só %d cargas.",
+    WARN_CHARGES = "%s: restam só %d cargas de veneno.",
     TIMER_SOUND = "Som",
     TIMER_SOUND_CHOICE = "Som de alerta",
     SOUND_DING = "Ding", SOUND_PING = "Ping", SOUND_BELL = "Sino", SOUND_WARNING = "Aviso de raide",
     IND_WARN_CHARGES = "Avisar (e esmaecer o quadrado) com estas cargas ou menos",
   },
   ruRU = {
-    WARN_CHARGES = "Яд (%s): осталось всего %d зарядов.",
+    WARN_CHARGES = "%s: осталось зарядов яда: %d.",
     TIMER_SOUND = "Звук",
     TIMER_SOUND_CHOICE = "Звук оповещения",
     SOUND_DING = "Динь", SOUND_PING = "Сигнал", SOUND_BELL = "Колокол", SOUND_WARNING = "Объявление рейду",
@@ -1121,11 +1104,11 @@ local MAINT_TEXTS = {
     PERF_HEADER = "perf (ms) : pire / moyenne / tics",
     DEBUG_ON = "debug activé.", DEBUG_OFF = "debug désactivé.",
     HELP_HEADER = "commandes :", HELP_OPEN = "ouvre les options (aussi /pu, /puf, /pup)",
-    HELP_ONOFF = "active ou désactive l'addon", HELP_LOCK = "verrouille boutons, carrés et alerte",
-    HELP_RESET = "replace les cadres au centre de l'écran", HELP_SETS = "affiche les jeux de poisons",
-    HELP_CLEARSETS = "efface tous les jeux", HELP_STATUS = "état du câblage (diagnostic)",
+    HELP_ONOFF = "active ou désactive l'addon", HELP_LOCK = "verrouille ou déverrouille boutons, carrés et alerte",
+    HELP_RESET = "replace les cadres au centre de l'écran", HELP_SETS = "affiche les sets de poison",
+    HELP_CLEARSETS = "efface tous les sets", HELP_STATUS = "état du câblage (diagnostic)",
     HELP_DEBUG = "trace les clics dans le chat",
-    STOCK_LOW = "plus que %d %s dans vos sacs.", STOCK_EMPTY = "plus aucun %s dans vos sacs !",
+    STOCK_LOW = "stock bas dans vos sacs : %d %s.", STOCK_EMPTY = "stock épuisé dans vos sacs : %s !",
     STOCK_WARN = "Prévenir quand le stock dans les sacs descend à",
     THEME = "Thème", THEME_DEFAULT = "Par défaut", THEME_FOREVER = "Forever",
   },
@@ -1210,6 +1193,232 @@ for code, texts in pairs(MAINT_TEXTS) do
   for key, value in pairs(texts) do target[key] = value end
 end
 
+-- Classes sans poison (guerrier, lanceurs de sorts...) : les mêmes textes, pour
+-- les pierres et les huiles. Posés par-dessus la langue dans NS.ApplyLocale.
+local STONE_TEXTS = {
+  enUS = {
+    WARN_EXPIRED        = "%s has no stone or oil left!",
+    WARN_SOON           = "%s stone / oil expires in %s.",
+    WARN_CHARGES        = "%s stone / oil: only %d charges left.",
+    AURA_SAMPLE         = "Main hand stone / oil expiring",
+    NO_WEAPON           = "No weapon in %s: there is nothing to enhance.",
+    TAB_PRESETS         = "Sets",
+    QUICK_TITLE         = "Stone / oil sets",
+    PRESETS_CLEARED     = "all stone / oil sets cleared.",
+    OPT_ANNOUNCE        = "Announce the chosen stone / oil in chat",
+    TT_LEFT             = "Left click: open the stone / oil bar",
+    TIMER_SHOW          = "Show the remaining time of stones / oils",
+    TIMER_CHANNELS      = "Show stone / oil warnings through:",
+    IND_SHOW            = "Show a square per weapon that needs a stone / oil",
+    IND_BOUNCE          = "Bounce the squares when a stone / oil is about to expire",
+    IND_FADE            = "Opacity when the stone / oil is about to expire",
+    MENU_PARENT         = "Parent frame of the bar:",
+    MENU_QUICK_SECTION  = "Bar versus the quick button:",
+    MENU_OVERWRITE_NOTE = "When ticked, applying a stone / oil from the bar also replaces the matching entry of the Default set.",
+    SORTING_HINT        = "Order of the types in the bar.",
+    HELP_SETS           = "lists the stone / oil sets",
+  },
+  frFR = {
+    WARN_EXPIRED        = "%s : plus de pierre ni d'huile !",
+    WARN_SOON           = "%s : la pierre / l'huile expire dans %s.",
+    WARN_CHARGES        = "%s : plus que %d charges de pierre / huile.",
+    AURA_SAMPLE         = "Main droite : pierre / huile bientôt expirée",
+    NO_WEAPON           = "%s : aucune arme équipée, rien à améliorer.",
+    TAB_PRESETS         = "Sets",
+    QUICK_TITLE         = "Sets de pierres / huiles",
+    PRESETS_CLEARED     = "tous les sets de pierres / huiles ont été effacés.",
+    OPT_ANNOUNCE        = "Annoncer la pierre / l'huile appliquée dans le chat",
+    TT_LEFT             = "Clic gauche : ouvrir la barre de pierres / huiles",
+    TIMER_SHOW          = "Afficher le temps restant des pierres / huiles",
+    TIMER_CHANNELS      = "Afficher les avertissements de pierre / huile via :",
+    IND_SHOW            = "Afficher un carré par arme sans pierre / huile",
+    IND_BOUNCE          = "Faire rebondir les carrés quand une pierre / huile va expirer",
+    IND_FADE            = "Opacité quand la pierre / l'huile va bientôt expirer",
+    MENU_PARENT         = "Bouton d'où sort la barre :",
+    MENU_QUICK_SECTION  = "Barre et bouton rapide :",
+    MENU_OVERWRITE_NOTE = "Si coché, appliquer une pierre / huile depuis la barre remplace aussi l'entrée correspondante du set Défaut.",
+    SORTING_HINT        = "Ordre des types dans la barre.",
+    HELP_SETS           = "affiche les sets de pierres / huiles",
+  },
+  deDE = {
+    WARN_EXPIRED        = "%s hat keinen Stein / kein Öl mehr!",
+    WARN_SOON           = "Stein / Öl der %s läuft in %s ab.",
+    WARN_CHARGES        = "%s: Stein / Öl hat nur noch %d Aufladungen.",
+    AURA_SAMPLE         = "Stein / Öl der Waffenhand läuft ab",
+    NO_WEAPON           = "Keine Waffe in der %s: es gibt nichts zu verbessern.",
+    TAB_PRESETS         = "Sets",
+    QUICK_TITLE         = "Stein- / Öl-Sets",
+    PRESETS_CLEARED     = "alle Stein- / Öl-Sets gelöscht.",
+    OPT_ANNOUNCE        = "Aufgetragenen Stein / Öl im Chat ankündigen",
+    TT_LEFT             = "Linksklick: Stein- / Ölleiste öffnen",
+    TIMER_SHOW          = "Restzeit von Steinen / Ölen anzeigen",
+    TIMER_CHANNELS      = "Stein- / Ölwarnungen anzeigen über:",
+    IND_SHOW            = "Ein Quadrat pro Waffe ohne Stein / Öl zeigen",
+    IND_BOUNCE          = "Quadrate hüpfen lassen, wenn Stein / Öl bald abläuft",
+    IND_FADE            = "Deckkraft, wenn Stein / Öl bald abläuft",
+    MENU_PARENT         = "Bezugsrahmen der Leiste:",
+    MENU_QUICK_SECTION  = "Leiste und Schnellknopf:",
+    MENU_OVERWRITE_NOTE = "Wenn aktiv, ersetzt ein Stein / Öl aus der Leiste auch den passenden Eintrag des Standard-Sets.",
+    SORTING_HINT        = "Reihenfolge der Arten in der Leiste.",
+    HELP_SETS           = "zeigt die Stein- / Öl-Sets",
+  },
+  esES = {
+    WARN_EXPIRED        = "%s: ¡sin piedra ni aceite!",
+    WARN_SOON           = "%s: la piedra / el aceite expira en %s.",
+    WARN_CHARGES        = "%s: solo quedan %d cargas de piedra / aceite.",
+    AURA_SAMPLE         = "Mano principal: piedra / aceite a punto de expirar",
+    NO_WEAPON           = "%s: no hay arma que mejorar.",
+    TAB_PRESETS         = "Conjuntos",
+    QUICK_TITLE         = "Conjuntos de piedras / aceites",
+    PRESETS_CLEARED     = "todos los conjuntos de piedras / aceites borrados.",
+    OPT_ANNOUNCE        = "Anunciar la piedra / el aceite aplicado en el chat",
+    TT_LEFT             = "Clic izquierdo: abrir la barra de piedras / aceites",
+    TIMER_SHOW          = "Mostrar el tiempo restante de piedras / aceites",
+    TIMER_CHANNELS      = "Mostrar los avisos de piedra / aceite en:",
+    IND_SHOW            = "Mostrar un cuadro por arma sin piedra / aceite",
+    IND_BOUNCE          = "Hacer rebotar los cuadros si la piedra / el aceite va a expirar",
+    IND_FADE            = "Opacidad cuando la piedra / el aceite va a expirar",
+    MENU_PARENT         = "Marco de referencia de la barra:",
+    MENU_QUICK_SECTION  = "Barra y botón rápido:",
+    MENU_OVERWRITE_NOTE = "Si está marcado, aplicar una piedra / un aceite desde la barra también reemplaza la entrada del conjunto Predeterminado.",
+    SORTING_HINT        = "Orden de los tipos en la barra.",
+    HELP_SETS           = "muestra los conjuntos de piedras / aceites",
+  },
+  itIT = {
+    WARN_EXPIRED        = "%s: niente più pietra né olio!",
+    WARN_SOON           = "%s: la pietra / l'olio scade tra %s.",
+    WARN_CHARGES        = "%s: restano solo %d cariche di pietra / olio.",
+    AURA_SAMPLE         = "Mano primaria: pietra / olio in scadenza",
+    NO_WEAPON           = "%s: nessuna arma da potenziare.",
+    TAB_PRESETS         = "Set",
+    QUICK_TITLE         = "Set di pietre / oli",
+    PRESETS_CLEARED     = "tutti i set di pietre / oli cancellati.",
+    OPT_ANNOUNCE        = "Annuncia in chat la pietra / l'olio applicato",
+    TT_LEFT             = "Clic sinistro: apri la barra di pietre / oli",
+    TIMER_SHOW          = "Mostra il tempo rimanente di pietre / oli",
+    TIMER_CHANNELS      = "Mostra gli avvisi di pietre / oli tramite:",
+    IND_SHOW            = "Mostra un quadrato per ogni arma senza pietra / olio",
+    IND_BOUNCE          = "Fai rimbalzare i quadrati se pietra / olio sta per scadere",
+    IND_FADE            = "Opacità quando pietra / olio sta per scadere",
+    MENU_PARENT         = "Riquadro di riferimento della barra:",
+    MENU_QUICK_SECTION  = "Barra e pulsante rapido:",
+    MENU_OVERWRITE_NOTE = "Se attivo, applicare una pietra / un olio dalla barra sostituisce anche la voce del set Predefinito.",
+    SORTING_HINT        = "Ordine dei tipi nella barra.",
+    HELP_SETS           = "mostra i set di pietre / oli",
+  },
+  ptBR = {
+    WARN_EXPIRED        = "%s: sem pedra nem óleo!",
+    WARN_SOON           = "%s: a pedra / o óleo expira em %s.",
+    WARN_CHARGES        = "%s: restam só %d cargas de pedra / óleo.",
+    AURA_SAMPLE         = "Mão principal: pedra / óleo expirando",
+    NO_WEAPON           = "%s: nenhuma arma para aprimorar.",
+    TAB_PRESETS         = "Conjuntos",
+    QUICK_TITLE         = "Conjuntos de pedras / óleos",
+    PRESETS_CLEARED     = "todos os conjuntos de pedras / óleos apagados.",
+    OPT_ANNOUNCE        = "Anunciar a pedra / o óleo aplicado no chat",
+    TT_LEFT             = "Clique esquerdo: abrir a barra de pedras / óleos",
+    TIMER_SHOW          = "Mostrar o tempo restante de pedras / óleos",
+    TIMER_CHANNELS      = "Mostrar os avisos de pedra / óleo por:",
+    IND_SHOW            = "Mostrar um quadrado por arma sem pedra / óleo",
+    IND_BOUNCE          = "Fazer os quadrados quicarem se a pedra / o óleo vai expirar",
+    IND_FADE            = "Opacidade quando a pedra / o óleo vai expirar",
+    MENU_PARENT         = "Quadro de referência da barra:",
+    MENU_QUICK_SECTION  = "Barra e botão rápido:",
+    MENU_OVERWRITE_NOTE = "Se marcado, aplicar uma pedra / um óleo pela barra também substitui a entrada do conjunto Padrão.",
+    SORTING_HINT        = "Ordem dos tipos na barra.",
+    HELP_SETS           = "mostra os conjuntos de pedras / óleos",
+  },
+  ruRU = {
+    WARN_EXPIRED        = "%s: камень / масло закончились!",
+    WARN_SOON           = "%s: камень / масло истекает через %s.",
+    WARN_CHARGES        = "%s: осталось зарядов камня / масла: %d.",
+    AURA_SAMPLE         = "Правая рука: камень / масло истекает",
+    NO_WEAPON           = "%s: нет оружия, нечего улучшать.",
+    TAB_PRESETS         = "Наборы",
+    QUICK_TITLE         = "Наборы камней / масел",
+    PRESETS_CLEARED     = "все наборы камней / масел удалены.",
+    OPT_ANNOUNCE        = "Сообщать нанесённый камень / масло в чат",
+    TT_LEFT             = "ЛКМ: открыть панель камней / масел",
+    TIMER_SHOW          = "Показывать оставшееся время камней / масел",
+    TIMER_CHANNELS      = "Показывать предупреждения о камнях / маслах через:",
+    IND_SHOW            = "Квадрат для каждого оружия без камня / масла",
+    IND_BOUNCE          = "Квадраты подпрыгивают, когда камень / масло истекает",
+    IND_FADE            = "Непрозрачность, когда камень / масло истекает",
+    MENU_PARENT         = "Опорная рамка панели:",
+    MENU_QUICK_SECTION  = "Панель и быстрая кнопка:",
+    MENU_OVERWRITE_NOTE = "Если включено, камень / масло, нанесённые с панели, заменяют и запись в наборе по умолчанию.",
+    SORTING_HINT        = "Порядок типов на панели.",
+    HELP_SETS           = "показывает наборы камней / масел",
+  },
+  koKR = {
+    WARN_EXPIRED        = "%s: 숫돌 / 오일이 없습니다!",
+    WARN_SOON           = "%s: 숫돌 / 오일이 %s 후 사라집니다.",
+    WARN_CHARGES        = "%s: 숫돌 / 오일이 %d회 남았습니다.",
+    AURA_SAMPLE         = "주장비 숫돌 / 오일이 곧 사라집니다",
+    NO_WEAPON           = "%s에 강화할 무기가 없습니다.",
+    TAB_PRESETS         = "세트",
+    QUICK_TITLE         = "숫돌 / 오일 세트",
+    PRESETS_CLEARED     = "모든 숫돌 / 오일 세트를 지웠습니다.",
+    OPT_ANNOUNCE        = "적용한 숫돌 / 오일을 대화창에 표시",
+    TT_LEFT             = "왼쪽 클릭: 숫돌 / 오일 바 열기",
+    TIMER_SHOW          = "숫돌 / 오일의 남은 시간 표시",
+    TIMER_CHANNELS      = "숫돌 / 오일 경고 표시 방법:",
+    IND_SHOW            = "숫돌 / 오일이 필요한 무기마다 사각형 표시",
+    IND_BOUNCE          = "숫돌 / 오일이 곧 사라질 때 사각형 튕기기",
+    IND_FADE            = "숫돌 / 오일이 곧 사라질 때의 불투명도",
+    MENU_PARENT         = "바의 기준 버튼:",
+    MENU_QUICK_SECTION  = "바와 빠른 버튼:",
+    MENU_OVERWRITE_NOTE = "선택하면 바에서 숫돌 / 오일을 적용할 때 기본 세트의 해당 항목도 바뀝니다.",
+    SORTING_HINT        = "바에 표시되는 종류의 순서입니다.",
+    HELP_SETS           = "숫돌 / 오일 세트 목록 표시",
+  },
+  zhCN = {
+    WARN_EXPIRED        = "%s：没有石头 / 油了！",
+    WARN_SOON           = "%s：石头 / 油将在%s后消失。",
+    WARN_CHARGES        = "%s：石头 / 油仅剩%d次。",
+    AURA_SAMPLE         = "主手石头 / 油即将消失",
+    NO_WEAPON           = "%s没有装备武器，无法强化。",
+    TAB_PRESETS         = "方案",
+    QUICK_TITLE         = "石头 / 油方案",
+    PRESETS_CLEARED     = "已清除所有石头 / 油方案。",
+    OPT_ANNOUNCE        = "在聊天中显示所用的石头 / 油",
+    TT_LEFT             = "左键：打开石头 / 油条",
+    TIMER_SHOW          = "显示石头 / 油的剩余时间",
+    TIMER_CHANNELS      = "石头 / 油警告的显示方式：",
+    IND_SHOW            = "为需要石头 / 油的武器显示方块",
+    IND_BOUNCE          = "石头 / 油即将消失时方块弹跳",
+    IND_FADE            = "石头 / 油即将消失时的不透明度",
+    MENU_PARENT         = "条依附于：",
+    MENU_QUICK_SECTION  = "条与快捷按钮：",
+    MENU_OVERWRITE_NOTE = "勾选后，使用石头 / 油时也会替换默认方案中的对应项。",
+    SORTING_HINT        = "各类型在条中的顺序。",
+    HELP_SETS           = "列出石头 / 油方案",
+  },
+  zhTW = {
+    WARN_EXPIRED        = "%s：沒有石頭 / 油了！",
+    WARN_SOON           = "%s：石頭 / 油將在%s後消失。",
+    WARN_CHARGES        = "%s：石頭 / 油僅剩%d次。",
+    AURA_SAMPLE         = "主手石頭 / 油即將消失",
+    NO_WEAPON           = "%s沒有裝備武器，無法強化。",
+    TAB_PRESETS         = "方案",
+    QUICK_TITLE         = "石頭 / 油方案",
+    PRESETS_CLEARED     = "已清除所有石頭 / 油方案。",
+    OPT_ANNOUNCE        = "在聊天中顯示所用的石頭 / 油",
+    TT_LEFT             = "左鍵：開啟石頭 / 油條",
+    TIMER_SHOW          = "顯示石頭 / 油的剩餘時間",
+    TIMER_CHANNELS      = "石頭 / 油警告的顯示方式：",
+    IND_SHOW            = "為需要石頭 / 油的武器顯示方塊",
+    IND_BOUNCE          = "石頭 / 油即將消失時方塊彈跳",
+    IND_FADE            = "石頭 / 油即將消失時的不透明度",
+    MENU_PARENT         = "條依附於：",
+    MENU_QUICK_SECTION  = "條與快捷按鈕：",
+    MENU_OVERWRITE_NOTE = "勾選後，使用石頭 / 油時也會替換預設方案中的對應項。",
+    SORTING_HINT        = "各型別在條中的順序。",
+    HELP_SETS           = "列出石頭 / 油方案",
+  },
+}
+STONE_TEXTS.esMX, STONE_TEXTS.ptPT = STONE_TEXTS.esES, STONE_TEXTS.ptBR
+
 -- La même table L est gardée et remplie sur place : tous les fichiers qui ont
 -- fait « local L = NS.L » voient la nouvelle langue.
 local L = setmetatable({}, { __index = function(_, key) return key end })
@@ -1227,12 +1436,9 @@ function NS.ApplyLocale(code)
   end
   L.TITLE = enUS.TITLE
 
-  -- Guerrier : pas de poison, les jeux deviennent des jeux de pierres.
   local _, playerClass = UnitClass("player")
-  if playerClass == "WARRIOR" then
-    L.TAB_PRESETS     = L.WARRIOR_SETS
-    L.QUICK_TITLE     = L.WARRIOR_SETS
-    L.PRESETS_CLEARED = L.WARRIOR_CLEARED
+  if playerClass ~= "ROGUE" then
+    for key, value in pairs(STONE_TEXTS[code]) do L[key] = value end
   end
 
   -- Les quelques textes posés au chargement des fichiers.

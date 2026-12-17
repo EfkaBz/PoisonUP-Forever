@@ -70,6 +70,12 @@ local function DefaultHeader()
   headerRule:SetPoint("TOPRIGHT", -14, -62)
 end
 
+-- Échelle de la fenêtre : réduite si le plus haut onglet dépasse de l'écran.
+local tallest = PANEL_HEIGHT
+local function FitScale(frame)
+  frame:SetScale(math.min(1, (UIParent:GetHeight() - 20) / tallest))
+end
+
 local function Build()
   if S.FOREVER then
     -- Thème Forever : la fenêtre à portrait du jeu ; titre et version dans
@@ -223,6 +229,15 @@ local function Build()
     self:Toggle()
   end)
   refreshers[#refreshers + 1] = ShowLanguage
+
+  -- Libellé à gauche d'une liste déroulante, sur deux lignes au besoin.
+  local function ListLabel(cursor, text, indent, dropdownWidth)
+    local label = W.Text(cursor.page, text, W.ORANGE)
+    label:SetPoint("LEFT", cursor.page, "TOPLEFT", LEFT + indent, cursor.y - 12)
+    label:SetWidth(PANEL_WIDTH - LEFT * 2 - 20 - indent - dropdownWidth - 8)
+    label:SetJustifyH("LEFT")
+    return label
+  end
 
   local function Cursor(page, startY)
     return { page = page, y = startY or -12 }
@@ -465,6 +480,9 @@ local function Build()
       if NS.MenuShown() then NS.OpenMenu() else NS.BuildMenu() end
     end)
 
+    -- Appliqué au prochain combat.
+    Check(cursor, "menuInCombat", L.MENU_COMBAT, 16)
+
     Slider(cursor, "menuSpacing", L.MENU_SPACING, -20, 20, 1, function()
       if NS.MenuShown() then NS.OpenMenu() end
     end, nil, 16)
@@ -515,12 +533,9 @@ local function Build()
     -- Seuil de charges : une liste de 10 en 10. À ce nombre de charges ou
     -- moins, le carré apparaît estompé, comme pour le minuteur.
     do
-      local label = W.Text(cursor.page, L.IND_WARN_CHARGES, W.ORANGE)
-      label:SetPoint("TOPLEFT", cursor.page, "TOPLEFT", LEFT, cursor.y - 5)
+      ListLabel(cursor, L.IND_WARN_CHARGES, 0, 110)
       local dropdown = W.Dropdown(cursor.page, 110)
       dropdown:SetPoint("TOPRIGHT", cursor.page, "TOPLEFT", PANEL_WIDTH - LEFT - 20, cursor.y)
-      label:SetPoint("RIGHT", dropdown, "LEFT", -8, 0)
-      label:SetJustifyH("LEFT")
       cursor.y = cursor.y - 32
 
       local function Text(value)
@@ -549,12 +564,9 @@ local function Build()
     end
     -- Stock bas dans les sacs : liste Désactivé / 1 / 3 / 5 / 10 / 20.
     do
-      local label = W.Text(cursor.page, L.STOCK_WARN, W.ORANGE)
-      label:SetPoint("TOPLEFT", cursor.page, "TOPLEFT", LEFT, cursor.y - 5)
+      ListLabel(cursor, L.STOCK_WARN, 0, 110)
       local dropdown = W.Dropdown(cursor.page, 110)
       dropdown:SetPoint("TOPRIGHT", cursor.page, "TOPLEFT", PANEL_WIDTH - LEFT - 20, cursor.y)
-      label:SetPoint("RIGHT", dropdown, "LEFT", -8, 0)
-      label:SetJustifyH("LEFT")
       cursor.y = cursor.y - 32
 
       local function Text(value)
@@ -595,12 +607,9 @@ local function Build()
     -- sélection).
     Check(cursor, "warnSound", L.TIMER_SOUND, 16)
     do
-      local label = W.Text(cursor.page, L.TIMER_SOUND_CHOICE, W.ORANGE)
-      label:SetPoint("TOPLEFT", cursor.page, "TOPLEFT", LEFT + 32, cursor.y - 5)
+      ListLabel(cursor, L.TIMER_SOUND_CHOICE, 32, 140)
       local dropdown = W.Dropdown(cursor.page, 140)
       dropdown:SetPoint("TOPRIGHT", cursor.page, "TOPLEFT", PANEL_WIDTH - LEFT - 20, cursor.y)
-      label:SetPoint("RIGHT", dropdown, "LEFT", -8, 0)
-      label:SetJustifyH("LEFT")
       cursor.y = cursor.y - 32
 
       local function Text(key)
@@ -680,7 +689,8 @@ local function Build()
         local itemID = NS.Preset(item.key)[item.hand]
         if itemID then
           local name, icon = NS.ItemInfo(itemID)
-          item.widget:SetSelection(name, icon)
+          -- Nom pas encore chargé : l'identifiant plutôt que « Aucun ».
+          item.widget:SetSelection(name or ("item:" .. itemID), icon)
         else
           item.widget:SetSelection(nil)
         end
@@ -707,10 +717,16 @@ local function Build()
   -- La page choisie apparaît en fondu en glissant légèrement vers le haut.
   -- La fenêtre glisse vers la hauteur de l'onglet choisi, pour que sa
   -- dernière option tienne juste au-dessus des boutons du bas.
+  for _, height in ipairs(contentHeight) do
+    tallest = math.max(tallest, -PAGE_TOP + height + PAGE_MARGIN + PAGE_BOTTOM)
+  end
+  FitScale(panel)
   local heightTween = {}   -- clé à part : l'ouverture anime déjà le panneau
   local function FitHeight(index)
     local target = -PAGE_TOP + (contentHeight[index] or 0) + PAGE_MARGIN + PAGE_BOTTOM
     local from = panel:GetHeight()
+    -- Pas encore affichée : elle est centrée avec sa vraie hauteur.
+    if not panel:IsShown() then panel:SetHeight(target) end
     -- Le haut reste fixe, seule la bordure du bas bouge : les onglets ne
     -- se déplacent pas sous la souris. Le glisser (StartMoving) peut avoir
     -- réancré la fenêtre ailleurs, on la réaccroche donc par son coin haut.
@@ -751,7 +767,7 @@ local function Build()
   function NS.RefreshOptions()
     for _, refresh in ipairs(refreshers) do
       local ok, err = pcall(refresh)
-      if not ok then NS.Debug("rafraîchissement : " .. tostring(err)) end
+      if not ok then NS.Debug("options refresh: " .. tostring(err)) end
     end
   end
 
@@ -778,6 +794,14 @@ function NS.ToggleOptions()
   else
     NS.dirty = true
     NS.RefreshOptions()
+    local before = panel:GetScale()
+    FitScale(panel)
+    if math.abs(panel:GetScale() - before) > 0.001 then
+      -- L'échelle de l'interface a changé : l'ancienne position ne vaut plus.
+      panel:ClearAllPoints()
+      panel:SetPoint("CENTER")
+      panel.home = nil
+    end
     panel:Show()
     -- Bruit de pages du grimoire des sorts, assorti au thème.
     PlaySound(SOUNDKIT and SOUNDKIT.IG_SPELLBOOK_OPEN or 829)
@@ -905,6 +929,8 @@ local function FillSorter()
     row:Show()
     y = y - 22
   end
+  -- Hauteur tirée du contenu, bouton Fermer compris.
+  sorter:SetHeight(-y + 44)
 end
 
 function NS.ToggleSorting()
@@ -918,6 +944,12 @@ function NS.ToggleSorting()
     sorter:EnableMouse(true)
     W.Window(sorter)
     sorter.rows = {}
+    -- Elle dépend de la fenêtre d'options : elle se ferme avec elle.
+    panel:HookScript("OnHide", function()
+      S.StopTween(sorter)
+      sorter:Hide()
+      sorter:SetAlpha(1)
+    end)
 
     local heading = S.Text(sorter, 14, "gold")
     heading:SetPoint("TOP", 0, -14)
@@ -934,6 +966,7 @@ function NS.ToggleSorting()
     shut:SetScript("OnClick", function() W.CloseWindow(sorter) end)
   end
 
+  sorter:SetScale(panel:GetScale())
   FillSorter()
   sorter:Show()
 end
@@ -973,11 +1006,13 @@ SlashCmdList["POISONUPFOREVER"] = function(input)
     db.enabled = true
     NS.UpdateButtons()
     NS.UpdateQuickButton()
+    NS.RefreshOptions()
     NS.Print(L.ENABLED)
   elseif command == "off" or command == "disable" then
     db.enabled = false
     NS.UpdateButtons()
     NS.UpdateQuickButton()
+    NS.RefreshOptions()
     NS.Print(L.DISABLED)
   elseif command == "lock" or command == "unlock" then
     -- Tous les cadres déplaçables d'un coup : bouton libre, bouton rapide,

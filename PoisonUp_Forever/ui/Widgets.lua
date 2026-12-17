@@ -18,8 +18,6 @@ local MEDIA = S.MEDIA
 -- Couleurs nommées utilisées par les appelants.
 W.GOLD = C.gold        -- cases principales, titres
 W.ORANGE = C.text      -- libellés courants
-W.YELLOW = C.fill1
-W.WHITE = { 1.0, 1.0, 1.0 }
 W.MUTED = C.muted
 
 -- =========================================================
@@ -150,12 +148,6 @@ function W.Inset(frame)
   page:SetTexture(MEDIA .. "Page")
   Vignette(frame, 32, 0.6)
   InnerLine(frame, 4, 0.35)
-  return frame
-end
-
--- Petit cadre carré (listes déroulantes, boutons de la barre).
-function W.Backdrop(frame)
-  S.Box(frame, { C.btn1, C.btn2 }, C.trim)
   return frame
 end
 
@@ -454,6 +446,11 @@ function W.Dropdown(parent, width)
   dropdown.CloseList = CloseList
 
   list:SetScript("OnHide", function()
+    -- Masquée parce que l'onglet ou la fenêtre l'est : on la ferme pour de
+    -- bon, sinon elle réapparaîtrait ouverte au retour.
+    S.StopTween(list)
+    S.StopTween(arrow)
+    if list:IsShown() then list:Hide() end
     if openDropdown == dropdown then openDropdown = nil end
     arrow.turn = 0
     for _, stroke in ipairs(strokes) do stroke:SetRotation(math.rad(stroke.angle)) end

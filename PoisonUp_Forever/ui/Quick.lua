@@ -142,6 +142,9 @@ function NS.UpdateQuickMacro()
 end
 
 function NS.UpdateQuickButton()
+  -- Bouton sécurisé : taille, position et visibilité interdites en combat. La
+  -- sortie de combat rappelle cette fonction (NS.RefreshSecureState).
+  if InCombatLockdown() then return end
   local db = NS.DB()
   local size = 36 * (db.quickScale or 1)
   button:SetSize(size, size)

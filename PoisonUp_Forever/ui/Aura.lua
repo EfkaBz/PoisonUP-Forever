@@ -17,21 +17,28 @@ aura:SetClampedToScreen(true)
 aura:Hide()
 NS.aura = aura
 
-aura.bg = aura:CreateTexture(nil, "BACKGROUND")
-aura.bg:SetAllPoints(aura)
-aura.bg:SetColorTexture(0, 0, 0, 0.6)
-
-aura.icon = aura:CreateTexture(nil, "ARTWORK")
-aura.icon:SetSize(40, 40)
-aura.icon:SetPoint("LEFT", 8, 0)
-aura.icon:SetTexture(NS.ICON)
-aura.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-
 aura.text = aura:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-aura.text:SetPoint("LEFT", aura.icon, "RIGHT", 10, 0)
-aura.text:SetPoint("RIGHT", -8, 0)
+aura.text:SetPoint("LEFT", 60, 0)
+aura.text:SetPoint("RIGHT", -10, 0)
 aura.text:SetJustifyH("LEFT")
 aura.text:SetTextColor(1, 0.4, 0.4)
+
+-- Habillage posé au premier usage : le thème n'est connu qu'à la connexion.
+local S = NS.Skin
+local function Dress()
+  if aura.icon then return end
+  if S.FOREVER then
+    S.Backdrop(aura, S.DIALOG)
+  else
+    S.Shadow(aura, 12, 0.6)
+    S.Rounded(aura, 10)
+    S.EdgeGlow(aura, 24, 0.2)
+  end
+  local icon = S.Icon(aura, 38)
+  icon:SetPoint("LEFT", 10, 0)
+  icon.tex:SetTexture(NS.ICON)
+  aura.icon = icon.tex
+end
 
 -- Bandeau visible uniquement quand le cadre est déverrouillé, pour qu'on
 -- sache où le prendre alors qu'il est vide la plupart du temps.
@@ -76,18 +83,23 @@ local hideTimer
 -- Affiche un avertissement quelques secondes. Si le cadre est déverrouillé il
 -- reste visible en permanence, le temps de le placer.
 function NS.ShowAura(message)
+  Dress()
   aura.text:SetText(message)
+  if not aura:IsShown() then aura:SetAlpha(0) end
   aura:Show()
-  if hideTimer then hideTimer:Cancel() end
+  S.FadeTo(aura, NS.DB().auraAlpha or 1, 0.25)
+  if hideTimer then hideTimer:Cancel() hideTimer = nil end
   if NS.DB().auraLocked then
     hideTimer = C_Timer.NewTimer(5, function()
       hideTimer = nil
-      aura:Hide()
+      S.FadeTo(aura, 0, 0.4, function() aura:Hide() end)
     end)
   end
 end
 
 function NS.UpdateAura()
+  Dress()
+  S.StopTween(aura)
   local db = NS.DB()
   local scale = db.auraScale or 0.7
   if scale <= 0 then scale = 0.7 end
@@ -120,9 +132,9 @@ function NS.UpdateAura()
     aura:RegisterForDrag()
   end
   aura.hint:SetShown(unlocked)
-  aura.bg:SetColorTexture(0, 0, 0, unlocked and 0.85 or 0.6)
 
   if unlocked then
+    if hideTimer then hideTimer:Cancel() hideTimer = nil end
     -- Déverrouillé : on montre le cadre avec un texte d'exemple pour pouvoir
     -- le positionner.
     aura.text:SetText(L.AURA_SAMPLE)

@@ -108,7 +108,7 @@ local function AttachClicks(button, movable)
   button:SetScript("OnEnter", function(self)
     if self.HoverGlow then self:HoverGlow(true) end
     Tooltip(self, L.TITLE)
-    if NS.DB().menuOnHover then NS.OpenMenu() end
+    if NS.DB().menuOnHover and not NS.MenuShown() then NS.OpenMenu(true) end
   end)
   button:SetScript("OnLeave", function(self)
     if self.HoverGlow then self:HoverGlow(false) end
@@ -189,12 +189,13 @@ end
 
 minimap:SetScript("OnDragStart", function(self)
   if InCombatLockdown() then return end
-  self:SetScript("OnUpdate", function()
+  self:SetScript("OnUpdate", function(dragged)
+    -- Déplacer un bouton sécurisé est interdit en combat.
+    if InCombatLockdown() then dragged:SetScript("OnUpdate", nil) return end
     local mx, my = Minimap:GetCenter()
     local px, py = GetCursorPosition()
     local scale = Minimap:GetEffectiveScale()
-    -- NS.Atan2 : math.atan2 n'existe pas dans le Lua de ce client.
-    NS.DB().minimapAngle = math.deg(NS.Atan2(py / scale - my, px / scale - mx))
+    NS.DB().minimapAngle = NS.Atan2Deg(py / scale - my, px / scale - mx)
     PlaceMinimap()
   end)
 end)
@@ -329,8 +330,11 @@ function NS.Boot()
       end
     end
   end
-  NS.DB().welcomeShown = true
-  NS.Print(L.WELCOME)
+  -- Le message de bienvenue ne s'affiche qu'une fois.
+  if not NS.DB().welcomeShown then
+    NS.DB().welcomeShown = true
+    NS.Print(L.WELCOME)
+  end
 end
 
 NS.UpdateButtons()

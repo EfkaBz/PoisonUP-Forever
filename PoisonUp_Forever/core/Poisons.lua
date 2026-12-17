@@ -37,8 +37,8 @@ NS.CATEGORIES = {
   SP = { kind = "poison", items = { 217345 } },
 
   -- Pierres (option showStones)
-  SS = { kind = "stone", items = { 2862, 2863, 2871, 7964, 12404, 23122, 23528, 23529, 237810, 238241 } },
-  WS = { kind = "stone", items = { 3239, 3240, 3241, 7965, 12643, 18262, 28420, 28421 } },
+  SS = { kind = "stone", items = { 2862, 2863, 2871, 7964, 12404, 18262, 23122, 23528, 23529, 237810, 238241 } },
+  WS = { kind = "stone", items = { 3239, 3240, 3241, 7965, 12643, 28420, 28421 } },
 
   -- Huiles : absentes de la version TBC, ajoutées ici parce qu'elles
   -- s'appliquent exactement de la même manière et servent aux hybrides.

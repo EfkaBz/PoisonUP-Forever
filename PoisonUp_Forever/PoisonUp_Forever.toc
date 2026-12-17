@@ -1,17 +1,27 @@
 ## Interface: 16001
 ## Title: PoisonUp (Forever)
 ## Author: Daeler
-## Version: 2.1.0
+## Version: 2.1.1
 ## SavedVariables: PoisonUpDB_Forever
 ## SavedVariablesPerCharacter: PoisonUpCharDB_Forever
 ## IconTexture: Interface\AddOns\PoisonUp_Forever\data\poisonup_icon
 ## Category: Daeler Addons
 ## X-Category: Combat
 ## Notes: Rogue, Warrior & casters: apply poisons, sharpening stones and oils to your weapons in one click, and get warned before they run out.
-## Notes-frFR: Voleur, Guerrier & lanceurs de sorts : applique poisons, pierres a aiguiser et huiles sur vos armes en un clic, et previent avant qu'ils expirent.
+## Notes-frFR: Voleur, guerrier et lanceurs de sorts : applique poisons, pierres à aiguiser et huiles sur vos armes en un clic, et prévient avant qu'ils expirent.
+## Notes-deDE: Schurke, Krieger und Zauberer: Gifte, Wetzsteine und Öle mit einem Klick auf die Waffen auftragen, mit Warnung vor dem Ablauf.
+## Notes-esES: Pícaro, guerrero y lanzadores: aplica venenos, piedras de afilar y aceites a tus armas con un clic y avisa antes de que expiren.
+## Notes-itIT: Ladro, guerriero e incantatori: applica veleni, pietre per affilare e oli alle armi con un clic e avvisa prima che scadano.
+## Notes-ptBR: Ladino, guerreiro e conjuradores: aplica venenos, pedras de amolar e óleos nas armas com um clique e avisa antes que expirem.
+## Notes-ruRU: Разбойник, воин и заклинатели: яды, точильные камни и масла наносятся на оружие одним щелчком, с предупреждением до их окончания.
+## Notes-koKR: 도적, 전사, 주문 사용자: 클릭 한 번으로 무기에 독, 숫돌, 오일을 바르고 사라지기 전에 알려 줍니다.
+## Notes-zhCN: 潜行者、战士和施法者：一键为武器使用毒药、磨刀石和油，并在消失前提醒。
+## Notes-esMX: Pícaro, guerrero y lanzadores: aplica venenos, piedras de afilar y aceites a tus armas con un clic y avisa antes de que expiren.
+## Notes-zhTW: 盜賊、戰士和施法者：一鍵為武器使用毒藥、磨刀石和油，並在消失前提醒。
 
 # --- Textes -----------------------------------------------------------------
 # En premier : plusieurs fichiers capturent NS.L des leur chargement.
+locale\Locale_Asia.lua
 locale\Locale.lua
 
 # --- Socle : compatibilite du client, donnees, modele -----------------------

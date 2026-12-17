@@ -16,6 +16,7 @@ local function ItemInfo(itemID)
   if not name then
     name = GetItemInfo and GetItemInfo(itemID) or nil
   end
+  if not name then NS.RequestItemName(itemID) end
   local icon
   if C_Item and C_Item.GetItemIconByID then
     icon = C_Item.GetItemIconByID(itemID)
@@ -118,7 +119,7 @@ confirm:SetScript("OnClick", function()
         if accept and accept:IsShown() then accept:Click() end
         return
       end
-      NS.Debug("fenêtre ignorée : " .. tostring(popup.which))
+      NS.Debug("popup ignored: " .. tostring(popup.which))
     end
   end
 end)
@@ -259,28 +260,6 @@ function NS.QuickMacro()
   return table.concat(lines, "\n")
 end
 
--- Macro d'une seule main, sans condition [button:N] : elle est posée sur les
--- attributs suffixés (macrotext1 / macrotext2), comme pour les boutons du
--- menu. Sans elle, le client pouvait ignorer le [button:1] de la macro
--- commune et la main droite n'était jamais traitée.
-function NS.QuickHandMacro(handKey)
-  local slot = (handKey == "mh") and NS.SLOT_MAINHAND or NS.SLOT_OFFHAND
-  local lines = {}
-  for _, preset in ipairs(NS.PRESET_KEYS) do
-    local itemID = NS.Preset(preset)[handKey]
-    if itemID then
-      lines[#lines + 1] = string.format("/use [%s] %s",
-        PRESET_CONDITION[preset], NS.ItemRef(itemID))
-    end
-  end
-  if #lines == 0 then return nil end
-  lines[#lines + 1] = "/use " .. slot
-  if NS.DB().autoConfirm then
-    lines[#lines + 1] = CONFIRM_MACRO
-  end
-  return table.concat(lines, "\n")
-end
-
 -- Résumé lisible d'un jeu, pour les infobulles.
 function NS.PresetLabel(key)
   local preset = NS.Preset(key)
@@ -302,6 +281,63 @@ function NS.Announce(itemID, slot)
   local hand = (slot == NS.SLOT_OFFHAND) and L.OFFHAND or L.MAINHAND
   NS.Print(string.format(L.APPLIED, name, hand))
 end
+
+-- L'annonce attend que l'application ait réussi : avant, elle partait dès le
+-- clic, même si l'incantation était refusée ou interrompue. Deux preuves
+-- possibles : le sort de l'objet a abouti, ou l'enchantement de l'arme vient
+-- d'être renouvelé (relevé de chaque seconde).
+local APPLY_TIMEOUT = 10
+local pending
+
+local function EnchantOf(state, hand, itemID)
+  local slot = state and state[hand] or {}
+  local index = NS.ITEM_INDEX[itemID]
+  if index and index.kind == "poison" then return slot end
+  return slot.stone or {}
+end
+
+function NS.BeginApply(itemID, hand)
+  local slot = EnchantOf(NS.enchantState, hand, itemID)
+  pending = {
+    itemID = itemID, hand = hand, at = GetTime(),
+    before = slot.active and slot.remaining or 0,
+  }
+end
+
+local function ApplySucceeded()
+  local done = pending
+  pending = nil
+  if NS.DB().overwritePresets then
+    NS.Presets().default[done.hand] = done.itemID
+    if NS.UpdateQuickMacro then NS.UpdateQuickMacro() end
+    if NS.RefreshOptions then NS.RefreshOptions() end
+  end
+  NS.RememberUsed(done.itemID, done.hand)
+  NS.Announce(done.itemID, done.hand == "oh" and NS.SLOT_OFFHAND or NS.SLOT_MAINHAND)
+end
+
+local function PendingAlive()
+  if pending and GetTime() - pending.at > APPLY_TIMEOUT then pending = nil end
+  return pending ~= nil
+end
+
+local function CheckApplied(state)
+  if not PendingAlive() then return end
+  local slot = EnchantOf(state, pending.hand, pending.itemID)
+  if slot.active and (slot.remaining or 0) >= pending.before + 30 then ApplySucceeded() end
+end
+
+local castFrame = CreateFrame("Frame")
+if castFrame.RegisterUnitEvent then
+  pcall(castFrame.RegisterUnitEvent, castFrame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+end
+castFrame:SetScript("OnEvent", function(_, _, unit, _, spellID)
+  if unit ~= "player" or not PendingAlive() then return end
+  if issecretvalue and issecretvalue(spellID) then return end
+  if not (C_Item and C_Item.GetItemSpell) then return end
+  local ok, _, itemSpell = pcall(C_Item.GetItemSpell, pending.itemID)
+  if ok and itemSpell and itemSpell == spellID then ApplySucceeded() end
+end)
 
 -- Décrit le câblage d'un bouton, pour /poisonup status et le mode debug.
 function NS.DescribeWiring(button, suffix)
@@ -331,6 +367,9 @@ end
 -- =========================================================
 -- Ajout par rapport à la version TBC : au lieu d'un simple minuteur
 -- affiché, on prévient quand une arme tombe à sec ou approche de l'expiration.
+-- Étape déjà annoncée pour chaque main : false, "soon" (bientôt expiré) ou
+-- "expired" (plus rien). Deux étapes distinctes : avant, l'alerte « bientôt »
+-- faisait taire celle de l'expiration.
 local warned = { mh = false, oh = false }
 -- Alerte « charges basses », séparée de celle du temps : elle se déclenche
 -- une fois quand les charges passent sous le seuil.
@@ -436,6 +475,7 @@ end
 function NS.CheckEnchants()
   local state = NS.WeaponEnchants()
   NS.enchantState = state
+  CheckApplied(state)
 
   if not WarningsAllowed() then return state end
   if GetTime() < graceUntil then return state end
@@ -452,15 +492,15 @@ function NS.CheckEnchants()
       chargeWarned[key] = false
     elseif not slot.active then
       chargeWarned[key] = false
-      if not warned[key] then
+      if warned[key] ~= "expired" then
         NS.Alert(string.format(L.WARN_EXPIRED, SlotLabel(key)))
-        warned[key] = true
+        warned[key] = "expired"
       end
     elseif (slot.remaining or 0) <= threshold then
       if not warned[key] then
         NS.Alert(string.format(L.WARN_SOON, SlotLabel(key), NS.FormatTime(slot.remaining)))
-        warned[key] = true
       end
+      warned[key] = "soon"
     else
       warned[key] = false
       local charges = slot.charges
@@ -520,9 +560,11 @@ function NS.CheckStock()
     local count = counts[itemID] or 0
     if count > limit then
       stockWarned[itemID] = nil
-    elseif not stockWarned[itemID] then
+    elseif not stockWarned[itemID] and ItemInfo(itemID) then
+      -- Sans nom (objet plus en sac, pas encore chargé par le jeu), l'alerte
+      -- attend : ItemInfo l'a demandé, et sa réception relance ce contrôle.
       stockWarned[itemID] = true
-      local name = ItemInfo(itemID) or ("item:" .. itemID)
+      local name = ItemInfo(itemID)
       local message = count == 0 and L.STOCK_EMPTY:format(name)
         or L.STOCK_LOW:format(count, name)
       if db.warnChat then NS.Print(message) end
@@ -546,6 +588,7 @@ NS.RegisterEvents(core, {
   "PLAYER_REGEN_ENABLED",
   "PLAYER_REGEN_DISABLED",
   "GET_ITEM_INFO_RECEIVED",
+  "ITEM_DATA_LOAD_RESULT",
 })
 
 -- Reconstruction regroupée : dehors, les événements d'objets et d'inventaire
@@ -560,6 +603,9 @@ local function ScheduleRefresh()
     refreshPending = false
     if NS.RefreshSecureState then NS.RefreshSecureState() end
     pcall(NS.CheckStock)
+    -- Les listes de sets affichent les noms dès qu'ils arrivent.
+    local options = _G["PoisonUpForever_Options"]
+    if options and options:IsShown() then NS.RefreshOptions() end
   end)
 end
 
@@ -589,13 +635,19 @@ core:SetScript("OnEvent", function(_, event, arg1)
   if event == "UNIT_INVENTORY_CHANGED" and arg1 ~= "player" then return end
   -- Seuls nos poisons / pierres / huiles nous intéressent ; et tant que
   -- leurs noms manquent, le cache des noms de poison est à refaire.
-  if event == "GET_ITEM_INFO_RECEIVED" then
+  if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
     if not (arg1 and NS.ITEM_INDEX and NS.ITEM_INDEX[arg1]) then return end
     if NS.ResetPoisonNames then NS.ResetPoisonNames() end
     ScheduleRefresh()
     return
   end
   if event == "PLAYER_REGEN_DISABLED" then
+    -- Un bouton sécurisé en plein glisser resterait collé à la souris : on le
+    -- pose ici, dernier instant où c'est permis.
+    for _, button in ipairs({ NS.button, NS.quickButton }) do
+      local stop = button.isMoving and button:GetScript("OnDragStop")
+      if stop then pcall(stop, button) end
+    end
     -- Option « Masquer automatiquement lors de l'entrée en combat ».
     if NS.DB().hideInCombat and NS.CloseMenu then NS.CloseMenu() end
     if NS.MenuEnterCombat then NS.MenuEnterCombat() end

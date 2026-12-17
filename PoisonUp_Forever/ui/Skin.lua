@@ -1,7 +1,7 @@
 -- Skin.lua - PoisonUp (Forever) - par Daeler
 -- Habillage maison, sans aucun template de Blizzard : fenêtres arrondies en
 -- dégradé avec ombre et halo, lueur intérieure qui respire, animations
--- adoucies (ouverture, fermeture, survols, sections), le tout dans les verts
+-- adoucies (ouverture, fermeture, survols), le tout dans les verts
 -- toxiques de l'icône. Même moteur que Books on map.
 local ADDON, ns = ...
 
@@ -288,6 +288,7 @@ S.Slice9 = slice9
 
 -- grimoire lettering: the game's Morpheus face (no embedded font)
 local TITLE_FONT = "Fonts\\MORPHEUS.TTF"
+local NO_MORPHEUS = { koKR = true, zhCN = true, zhTW = true }
 function S.TitleFont(fs, size)
   -- Thème Forever : la police de base du jeu, comme ses propres fenêtres.
   if S.FOREVER then
@@ -296,7 +297,9 @@ function S.TitleFont(fs, size)
   end
   -- En russe, la police des titres n'a pas le cyrillique : police de base
   -- du jeu à la place. Les autres langues ne changent pas.
-  local file = ns.localeCode == "ruRU" and S.CyrillicFont() or TITLE_FONT
+  -- Coréen et chinois : la police du client, seule à avoir leurs signes.
+  local file = ns.localeCode == "ruRU" and S.CyrillicFont()
+    or NO_MORPHEUS[ns.localeCode] and STANDARD_TEXT_FONT or TITLE_FONT
   if not fs:SetFont(file, size or 14, "") then
     fs:SetFontObject(font(size or 14))
   end
@@ -454,49 +457,6 @@ function S.AnimateClose(f, dx, dy)
   end })
 end
 
--- collapsible section: clicking the header folds the body (height + fade), with a +/- sign
--- that morphs; isOpen() / setOpen(bool) store the state
-function S.Collapsible(header, body, height, isOpen, setOpen)
-  if body.SetClipsChildren then pcall(body.SetClipsChildren, body, true) end
-  S.Foldable(header, isOpen, setOpen, function(p)
-    body:SetHeight(math.max(0.01, height * p))
-    body:SetAlpha(p)
-    body:SetShown(p > 0.01)
-  end)
-end
-
--- clickable header with a +/- sign (left of `anchor`, or at the right edge); apply(p) gets the
--- open fraction (1 = open, 0 = folded) at every step of the eased animation
-function S.Foldable(header, isOpen, setOpen, apply, anchor)
-  header:EnableMouse(true)
-  local sign = CreateFrame("Frame", nil, header)
-  sign:SetSize(10, 10)
-  if anchor then sign:SetPoint("RIGHT", anchor, "LEFT", -10, 0) else sign:SetPoint("RIGHT", 0, 2) end
-  local hLine = sign:CreateTexture(nil, "OVERLAY")
-  hLine:SetSize(10, 2); hLine:SetPoint("CENTER")
-  local vLine = sign:CreateTexture(nil, "OVERLAY")
-  vLine:SetSize(2, 10); vLine:SetPoint("CENTER")
-  local function tint(col) for _, l in ipairs({ hLine, vLine }) do l:SetColorTexture(color(col)) end end
-  tint(C.muted)
-
-  local shown = isOpen() and 1 or 0
-  local function step(v)
-    shown = v
-    vLine:SetHeight(math.max(0.01, 10 * (1 - v))) -- minus when open, plus when folded
-    apply(v)
-  end
-  step(shown)
-  header.foldShown = function() return shown end
-
-  header:SetScript("OnMouseUp", function()
-    local open = not isOpen()
-    setOpen(open)
-    S.Tween(header, { dur = 0.3, from = shown, to = open and 1 or 0, ease = "outCubic", set = step })
-  end)
-  header:SetScript("OnEnter", function() header.label:SetTextColor(1, 1, 1); tint(C.gold) end)
-  header:SetScript("OnLeave", function() header.label:SetTextColor(color(C.gold)); tint(C.muted) end)
-end
-
 -- green light along the inner edges, fading toward the dark centre; depth 48 matches the
 -- rounded box corners (radius 12), smaller depths give tighter corners
 -- the glow breathes slowly
@@ -513,36 +473,6 @@ function S.EdgeGlow(f, depth, alpha)
     local a = 0.9 + 0.1 * math.sin(clock * 1.6) -- ~4 s cycle, gentle
     for _, t in pairs(pieces) do t:SetAlpha(a) end
   end)
-end
-
--- rounded gradient window, shadow, title row with a fading gold rule under it
-function S.Window(name, parent, width, height, title)
-  local f = CreateFrame("Frame", name, parent or UIParent)
-  f:SetSize(width, height)
-  f:EnableMouse(true)
-  f:SetClampedToScreen(true)
-  S.Shadow(f, 16, 0.5, { 0.25, 0.7, 0.1 }) -- green halo outside
-  S.Rounded(f, 12)
-  S.EdgeGlow(f, 48, 0.18)
-
-  local bar = CreateFrame("Frame", nil, f)
-  bar:SetPoint("TOPLEFT", 1, -1)
-  bar:SetPoint("TOPRIGHT", -1, -1)
-  bar:SetHeight(38)
-  f.titleBar = bar
-  local rule = S.Rule(bar, C.ring, 0.9)
-  rule:SetPoint("BOTTOMLEFT", 10, 0)
-  rule:SetPoint("BOTTOMRIGHT", -10, 0)
-
-  f.title = S.Text(bar, 16, "gold", "extrabold")
-  f.title:SetPoint("LEFT", 14, 0)
-  f.title:SetText(title or "")
-
-  f.close = S.CloseButton(f)
-  f.close:SetPoint("RIGHT", bar, "RIGHT", -8, 0)
-  f.close:SetFrameLevel(bar:GetFrameLevel() + 5) -- above the title bar, which takes the mouse for dragging
-  f:HookScript("OnShow", function(self) S.AnimateOpen(self, self.openDX, self.openDY) end)
-  return f
 end
 
 -- Thème Forever : la fenêtre à portrait du jeu, comme Dungeon Quests Forever.
@@ -725,62 +655,6 @@ function S.Button(parent, text, width, height, onClick, primary)
   return b
 end
 
--- row of toggle pills, one selected: options = { {value, text, tooltip}, ... }
-function S.Segmented(parent, options, width, getValue, onSelect)
-  local holder = CreateFrame("Frame", nil, parent)
-  holder:SetSize(width * #options, 22)
-  S.Box(holder, { C.btn1, C.btn2 }, C.trim)
-  -- sliding gold pill behind the selected option
-  local pill = CreateFrame("Frame", nil, holder)
-  pill:SetSize(width - 2, 20)
-  S.Box(pill, { C.pill1, C.pill2 }, C.ring)
-  holder.buttons = {}
-  local current
-  local function refresh(animate)
-    local v = getValue()
-    for i, b in ipairs(holder.buttons) do
-      local on = b.value == v
-      b.text:SetTextColor(color(on and C.gold or C.dim))
-      if on then
-        local x = (i - 1) * width + 1
-        if animate and current then
-          local from = current
-          S.Tween(pill, { dur = 0.3, from = from, to = x, ease = "outBack", set = function(px)
-            pill:SetPoint("LEFT", px, 0)
-          end })
-        else
-          pill:SetPoint("LEFT", x, 0)
-        end
-        current = x
-      end
-    end
-  end
-  for i, o in ipairs(options) do
-    local b = CreateFrame("Button", nil, holder)
-    b:SetSize(width, 22)
-    b:SetPoint("LEFT", (i - 1) * width, 0)
-    b:SetFrameLevel(pill:GetFrameLevel() + 1)
-    b.value = o[1]
-    b.text = S.Text(b, 11)
-    b.text:SetPoint("CENTER")
-    b.text:SetText(o[2])
-    b:SetScript("OnClick", function() onSelect(o[1]); refresh(true) end)
-    b:SetScript("OnEnter", function(self)
-      self.text:SetTextColor(color(C.gold))
-      if o[3] then
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(o[3], 1, 1, 1)
-        GameTooltip:Show()
-      end
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide(); refresh() end)
-    holder.buttons[i] = b
-  end
-  holder.Refresh = function() refresh(true) end
-  refresh()
-  return holder
-end
-
 -- Checkbox -----------------------------------------------------------------
 -- dark well, trim border, gold check that pops in; the label is part of the clickable area
 function S.Check(parent, label, size)
@@ -844,188 +718,4 @@ function S.Check(parent, label, size)
     c:HookScript("OnLeave", function(self) self.text:SetTextColor(color(C.text)) end)
   end
   return c
-end
-
--- Slider -------------------------------------------------------------------
--- label above the track (left), value in gold (right); "%d" in the label is dropped
-function S.Slider(parent, width, min, max, label, onChange)
-  local s = CreateFrame("Slider", nil, parent)
-  s:SetOrientation("HORIZONTAL")
-  s:SetSize(width, 16)
-  s:SetMinMaxValues(min, max)
-  s:SetValueStep(1)
-  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
-  s:SetHitRectInsets(0, 0, -6, -6)
-  s:EnableMouseWheel(true)
-
-  local track = CreateFrame("Frame", nil, s)
-  track:SetPoint("LEFT"); track:SetPoint("RIGHT"); track:SetHeight(6)
-  track:SetFrameLevel(s:GetFrameLevel())
-  S.Box(track, C.well, C.trim)
-
-  local fill = s:CreateTexture(nil, "ARTWORK")
-  fill:SetPoint("TOPLEFT", track, "TOPLEFT", 1, -1)
-  fill:SetPoint("BOTTOMLEFT", track, "BOTTOMLEFT", 1, 1)
-  gradient(fill, C.fill2, C.fill1, true)
-
-  local glow = s:CreateTexture(nil, "OVERLAY", nil, 0)
-  glow:SetTexture(MEDIA .. "Glow")
-  glow:SetBlendMode("ADD")
-  glow:SetSize(30, 30)
-  glow:SetVertexColor(C.glow[1], C.glow[2], C.glow[3], 0.6)
-  local thumb = s:CreateTexture(nil, "OVERLAY", nil, 2)
-  thumb:SetTexture(WHITE)
-  thumb:SetSize(8, 16)
-  gradient(thumb, C.fill1, C.fill2)
-  s:SetThumbTexture(thumb)
-  local edge = s:CreateTexture(nil, "OVERLAY", nil, 1)
-  edge:SetPoint("TOPLEFT", thumb, -1, 1); edge:SetPoint("BOTTOMRIGHT", thumb, 1, -1)
-  edge:SetColorTexture(0, 0, 0, 1)
-  glow:SetPoint("CENTER", thumb)
-  fill:SetPoint("RIGHT", thumb, "CENTER")
-  S.HoverFade(s, glow)
-
-  s.label = S.Text(s, 12, "text", "medium")
-  s.label:SetPoint("BOTTOMLEFT", s, "TOPLEFT", 0, 5)
-  s.label:SetText((label:gsub("%s*:?%s*%%d", "")))
-  s.value = S.Text(s, 12, "gold")
-  s.value:SetPoint("BOTTOMRIGHT", s, "TOPRIGHT", 0, 5)
-
-  s:SetScript("OnValueChanged", function(self, value)
-    value = math.floor(value + 0.5)
-    self.value:SetText(value)
-    onChange(value)
-  end)
-  s:SetScript("OnMouseWheel", function(self, d) self:SetValue(self:GetValue() + d) end)
-  return s
-end
-
--- Progress bar -------------------------------------------------------------
--- gold gradient fill that eases to new values, gloss, glint on the leading edge,
--- and a shine sweeping over the fill every few seconds
-function S.ProgressBar(parent, height)
-  local bar = CreateFrame("Frame", nil, parent)
-  bar:SetHeight(height or 12)
-  S.Box(bar, { 0.02, 0.016, 0.012, 1 }, C.trim)
-  bar.min, bar.max, bar.value = 0, 1, 0
-
-  local fill = bar:CreateTexture(nil, "ARTWORK", nil, 0)
-  fill:SetPoint("TOPLEFT", 1, -1)
-  fill:SetPoint("BOTTOMLEFT", 1, 1)
-  gradient(fill, C.gold1, C.gold2)
-  fill:SetWidth(0.01)
-
-  local gloss = bar:CreateTexture(nil, "ARTWORK", nil, 3)
-  gloss:SetPoint("TOPLEFT", fill); gloss:SetPoint("BOTTOMRIGHT", fill)
-  gloss:SetTexture(MEDIA .. "Gloss")
-
-  local glint = bar:CreateTexture(nil, "OVERLAY", nil, 1)
-  glint:SetSize(3, (height or 12) + 4)
-  glint:SetPoint("CENTER", fill, "RIGHT")
-  glint:SetColorTexture(0.92, 1, 0.8, 1)
-  local halo = bar:CreateTexture(nil, "OVERLAY", nil, 0)
-  halo:SetTexture(MEDIA .. "Glow")
-  halo:SetBlendMode("ADD")
-  halo:SetSize(36, 36)
-  halo:SetPoint("CENTER", glint)
-  halo:SetVertexColor(0.65, 1, 0.3, 0.7)
-
-  -- shine: clipped to the fill
-  local clip = CreateFrame("Frame", nil, bar)
-  clip:SetPoint("TOPLEFT", fill); clip:SetPoint("BOTTOMRIGHT", fill)
-  local canClip = clip.SetClipsChildren and pcall(clip.SetClipsChildren, clip, true)
-  local shine = clip:CreateTexture(nil, "OVERLAY")
-  shine:SetTexture(MEDIA .. "Shine")
-  shine:SetBlendMode("ADD")
-  shine:SetSize(60, height or 12)
-  shine:SetVertexColor(0.9, 1, 0.75, 0.55)
-  shine:Hide()
-
-  local inner = function() return math.max(0, bar:GetWidth() - 2) end
-  local shown = 0 -- displayed fraction
-  local function place(frac)
-    shown = frac
-    local w = inner() * frac
-    fill:SetWidth(math.max(0.01, w))
-    fill:SetShown(w > 0.5)
-    glint:SetShown(w > 0.5 and frac < 1)
-    halo:SetShown(w > 0.5 and frac < 1)
-  end
-
-  function bar:SetMinMaxValues(lo, hi) self.min, self.max = lo, hi end
-  function bar:SetValue(v)
-    self.value = v
-    local to = (self.max > self.min) and math.max(0, math.min(1, (v - self.min) / (self.max - self.min))) or 0
-    if not self:IsVisible() then place(to) return end
-    S.Tween(fill, { dur = 0.7, from = shown, to = to, ease = "outCubic", set = place })
-  end
-  bar:SetScript("OnSizeChanged", function() place(shown) end)
-
-  -- idle: glint pulse + shine sweep
-  local clock, nextSweep = 0, 1.5
-  bar:SetScript("OnUpdate", function(_, elapsed)
-    clock = clock + elapsed
-    halo:SetAlpha(0.55 + 0.35 * math.sin(clock * 3))
-    if not canClip then return end
-    local w = inner() * shown
-    if clock >= nextSweep and w > 20 then
-      local t = clock - nextSweep
-      local x = -60 + (w + 120) * (t / 1.1)
-      if t >= 1.1 then
-        shine:Hide()
-        nextSweep = clock + 4
-      else
-        shine:Show()
-        shine:SetPoint("LEFT", clip, "LEFT", x, 0)
-      end
-    end
-  end)
-  return bar
-end
-
--- Scroll frame with a thin bar ---------------------------------------------
--- returns the scroll frame and its content (the caller sets the content width); smooth wheel
-function S.Scroll(parent)
-  local sf = CreateFrame("ScrollFrame", nil, parent)
-  local content = CreateFrame("Frame", nil, sf)
-  content:SetSize(1, 1)
-  sf:SetScrollChild(content)
-
-  local bar = CreateFrame("Slider", nil, parent)
-  bar:SetOrientation("VERTICAL")
-  bar:SetWidth(4)
-  bar:SetPoint("TOPLEFT", sf, "TOPRIGHT", 4, -2)
-  bar:SetPoint("BOTTOMLEFT", sf, "BOTTOMRIGHT", 4, 2)
-  local track = bar:CreateTexture(nil, "BACKGROUND")
-  track:SetAllPoints()
-  track:SetColorTexture(0, 0, 0, 0.5)
-  local thumb = bar:CreateTexture(nil, "OVERLAY")
-  thumb:SetTexture(WHITE)
-  thumb:SetSize(4, 30)
-  thumb:SetVertexColor(color(C.trim))
-  bar:SetThumbTexture(thumb)
-  bar:SetMinMaxValues(0, 0)
-  bar:SetValue(0)
-  bar:SetScript("OnValueChanged", function(_, v) sf:SetVerticalScroll(v) end)
-  bar:SetScript("OnEnter", function() thumb:SetVertexColor(color(C.gold)) end)
-  bar:SetScript("OnLeave", function() thumb:SetVertexColor(color(C.trim)) end)
-
-  sf:SetScript("OnScrollRangeChanged", function(self)
-    local range = self:GetVerticalScrollRange()
-    local h = self:GetHeight()
-    bar:SetMinMaxValues(0, range)
-    bar:SetShown(range > 0)
-    if h > 0 then thumb:SetHeight(math.max(20, h * h / (h + range))) end
-    if bar:GetValue() > range then bar:SetValue(range) end
-  end)
-  sf:EnableMouseWheel(true)
-  local target = 0
-  sf:SetScript("OnMouseWheel", function(_, d)
-    local _, hi = bar:GetMinMaxValues()
-    target = math.max(0, math.min(hi, (tweens[bar] and target or bar:GetValue()) - d * 60))
-    S.Tween(bar, { dur = 0.25, from = bar:GetValue(), to = target, set = function(v) bar:SetValue(v) end })
-  end)
-  bar:Hide()
-  sf.bar = bar
-  return sf, content
 end

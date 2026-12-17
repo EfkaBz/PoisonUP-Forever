@@ -85,6 +85,9 @@ local DB_DEFAULTS = {
   menuPosition = "RIGHT",   -- une des huit positions autour du bouton
   menuSpacing = 0,          -- -20 à 20
   menuVertical = false,     -- icônes empilées verticalement
+  -- Ouvrir la barre en combat : elle doit alors rester posée, transparente,
+  -- pendant tout le combat, et capte les clics. D'où l'option, coupée d'office.
+  menuInCombat = false,
   tooltipMode = "full",     -- "full" ou "name"
   overwritePresets = false,
   categoryOrder = nil,      -- ordre personnalisé des types (Button Sorting)
@@ -185,6 +188,12 @@ function NS.DB()
   FillDefaults(db, DB_DEFAULTS)
   -- Réglages des versions de mise au point, devenus sans objet.
   db.applyMode, db.modeMigrated, db.wfDiag = nil, nil, nil
+  -- Angles enregistrés avant la 2.1.1 : convertis deux fois en degrés.
+  if type(db.minimapAngle) ~= "number" then
+    db.minimapAngle = DB_DEFAULTS.minimapAngle
+  elseif math.abs(db.minimapAngle) > 360 then
+    db.minimapAngle = math.rad(db.minimapAngle)
+  end
   if type(db.presets) ~= "table" then db.presets = {} end
   for _, key in ipairs(NS.PRESET_KEYS) do
     if type(db.presets[key]) ~= "table" then db.presets[key] = {} end
@@ -297,6 +306,17 @@ end
 -- Sur Forever, poison et pierre (ou huile) se cumulent : l'infobulle peut
 -- porter deux lignes minutées. On les trie : une ligne qui reprend le nom d'un
 -- poison connu est le poison, toute autre ligne minutée est la pierre/huile.
+-- Demande au jeu le nom d'un objet absent de son cache, une seule fois par
+-- objet. La réponse (ITEM_DATA_LOAD_RESULT ou GET_ITEM_INFO_RECEIVED) est
+-- traitée dans Core.lua.
+local requestedNames = {}
+function NS.RequestItemName(itemID)
+  if requestedNames[itemID] then return end
+  if not (C_Item and C_Item.RequestLoadItemDataByID) then return end
+  requestedNames[itemID] = true
+  pcall(C_Item.RequestLoadItemDataByID, itemID)
+end
+
 local poisonNames, poisonNamesAt
 
 -- Appelée sur GET_ITEM_INFO_RECEIVED d'un de nos objets : un nom vient
@@ -328,6 +348,9 @@ local function PoisonNames()
             seen[base] = true
             poisonNames[#poisonNames + 1] = base
           end
+        else
+          -- Nom absent du cache : sa réception fera refaire la liste.
+          NS.RequestItemName(itemID)
         end
       end
     end
@@ -335,14 +358,22 @@ local function PoisonNames()
   return poisonNames
 end
 
+-- Le mot « poison » par langue : anglais / français, allemand, espagnol /
+-- portugais, italien, coréen, chinois.
+local POISON_WORDS = { "poison", "gift", "veneno", "veleno", "독", "毒", "药膏", "藥膏" }
+
 local function IsPoisonLine(text)
   local lower = text:lower()
   for _, base in ipairs(PoisonNames()) do
     if lower:find(base, 1, true) then return true end
   end
   -- Repli tant que les noms d'objets ne sont pas en cache.
-  return lower:find("poison", 1, true) or lower:find("gift", 1, true)
-    or lower:find("veneno", 1, true) or false
+  for _, word in ipairs(POISON_WORDS) do
+    if lower:find(word, 1, true) then return true end
+  end
+  -- Russe : « яд » en mot entier, sinon « заряд » (charge) y répondrait.
+  local words = " " .. text:gsub("%b()", "")
+  return words:find(" яд", 1, true) or words:find(" Яд", 1, true) or false
 end
 
 -- Le totem Furie-des-vents pose lui aussi un enchantement minuté sur l'arme.
@@ -459,7 +490,7 @@ local function WindfuryAura()
   -- Rien de lisible alors que les auras sont secrètes : on garde l'état
   -- d'avant, tant que son minuteur (s'il en a un) n'est pas écoulé.
   if (unreadable or AurasSecret()) and lastWindfury then
-    local copy = { label = lastWindfury.label .. " (mémorisé)" }
+    local copy = { label = lastWindfury.label .. " (remembered)" }
     if lastWindfury.remaining then
       copy.remaining = lastWindfury.remaining - (now - lastWindfuryAt)
       if copy.remaining <= 0 then return nil end
@@ -479,16 +510,16 @@ NS.WindfuryAura = WindfuryAura
 function NS.WindfuryProbe()
   local probe = { time = date and date("%H:%M:%S") or "", ids = {} }
   local ok, secret = pcall(function() return C_Secrets and C_Secrets.ShouldAurasBeSecret() end)
-  probe.aurasSecret = ok and (Secret(secret) and "secret" or tostring(secret)) or "erreur"
-  probe.cache = lastWindfury and tostring(lastWindfury.label) or "aucun"
+  probe.aurasSecret = ok and (Secret(secret) and "secret" or tostring(secret)) or "error"
+  probe.cache = lastWindfury and tostring(lastWindfury.label) or "none"
   for _, spellID in ipairs(WINDFURY_AURAS) do
     local okCall, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, "player", spellID)
     local text
-    if not okCall then text = "erreur: " .. tostring(aura)
+    if not okCall then text = "error: " .. tostring(aura)
     elseif aura == nil then text = nil
     elseif Secret(aura) then text = "secret"
     else
-      text = "présent | nom=" .. (Secret(aura.name) and "secret" or tostring(aura.name))
+      text = "present | name=" .. (Secret(aura.name) and "secret" or tostring(aura.name))
         .. " | exp=" .. (Secret(aura.expirationTime) and "secret" or tostring(aura.expirationTime))
     end
     if text then probe.ids[#probe.ids + 1] = spellID .. " : " .. text end
@@ -502,7 +533,7 @@ end
 -- minuscules était reconnu : sur les autres langues aucune ligne n'était
 -- trouvée, poison comme pierre, et les carrés restaient rouges.
 local SECOND_UNITS = { "s", "с", "초", "秒" }
-local HOUR_UNITS = { "h", "std", "ч", "시간", "小时", "小時" }
+local HOUR_UNITS = { "h", "std", "ora", "ore", "ч", "시간", "小时", "小時" }
 local MINUTE_UNITS = { "m", "м", "분", "分" }
 
 local function StartsWithAny(unit, list)
@@ -739,9 +770,14 @@ end
 -- =========================================================
 -- 5. DIVERS
 -- =========================================================
-function NS.Atan2(y, x)
+-- Angle en DEGRÉS, toujours. Le global atan2 du jeu renvoie des degrés, alors
+-- que math.atan2 (absent de certains clients) renvoie des radians : l'appelant
+-- ne doit pas reconvertir.
+function NS.Atan2Deg(y, x)
   if atan2 then return atan2(y, x) end
-  return math.atan(y, x)
+  if math.atan2 then return math.deg(math.atan2(y, x)) end
+  if x == 0 then return y >= 0 and 90 or -90 end
+  return math.deg(math.atan(y / x)) + (x < 0 and 180 or 0)
 end
 
 function NS.Print(msg)

@@ -9,9 +9,11 @@
 --
 -- En combat, le code d'un addon ne peut ni afficher ni masquer la barre (elle
 -- contient des boutons sécurisés), et ce client ne sait pas exécuter les
--- snippets SecureHandler. La barre est donc affichée, transparente, à l'entrée
--- en combat ; l'ouvrir ou la fermer ne fait alors que changer son opacité.
--- Voir NS.MenuEnterCombat.
+-- snippets SecureHandler. Avec l'option menuInCombat, la barre est donc
+-- affichée, transparente, à l'entrée en combat ; l'ouvrir ou la fermer ne fait
+-- alors que changer son opacité. Mais transparente, elle capte toujours les
+-- clics : sans l'option (par défaut), une barre fermée reste vraiment masquée
+-- pendant le combat. Voir NS.MenuEnterCombat.
 
 local ADDON_NAME, NS = ...
 local L = NS.L
@@ -86,28 +88,30 @@ local function Dress(button)
   -- déroulement du clic. Tout ce qui n'est pas l'action passe en PostClick,
   -- lequel ne tourne d'ailleurs pas en combat sans risque : il ne fait que
   -- lire et imprimer.
+  -- Le gestionnaire sécurisé agit à l'enfoncement ou au relâchement selon le
+  -- client : l'essai est noté au premier des deux, et l'annonce part quand
+  -- l'application a réussi (NS.BeginApply).
   button:SetScript("PostClick", function(self, mouseButton, down)
-    if not self.itemID or down then return end
+    if not self.itemID then return end
+    if mouseButton ~= "LeftButton" and mouseButton ~= "RightButton" then return end
     local offhand = (mouseButton == "RightButton")
-    local slot = offhand and NS.SLOT_OFFHAND or NS.SLOT_MAINHAND
+    local hand = offhand and "oh" or "mh"
 
     if IsShiftKeyDown() then
-      NS.SetPresetItem("default", offhand and "oh" or "mh", self.itemID)
+      self.applyNoted = nil
+      if not down then NS.SetPresetItem("default", hand, self.itemID) end
       return
     end
 
-    if not NS.HasWeapon(slot) then
-      NS.Print(string.format(L.NO_WEAPON, offhand and L.OFFHAND or L.MAINHAND))
+    if not NS.HasWeapon(offhand and NS.SLOT_OFFHAND or NS.SLOT_MAINHAND) then
+      if not down then
+        NS.Print(string.format(L.NO_WEAPON, offhand and L.OFFHAND or L.MAINHAND))
+      end
       return
     end
 
-    if NS.DB().overwritePresets then
-      NS.Presets().default[offhand and "oh" or "mh"] = self.itemID
-      if NS.UpdateQuickMacro then NS.UpdateQuickMacro() end
-    end
-
-    if NS.RememberUsed then NS.RememberUsed(self.itemID, offhand and "oh" or "mh") end
-    NS.Announce(self.itemID, slot)
+    if down or not self.applyNoted then NS.BeginApply(self.itemID, hand) end
+    self.applyNoted = down and true or nil
     -- La barre reste ouverte : on la referme soi-même avec le bouton.
   end)
 end
@@ -236,6 +240,8 @@ end
 -- fait office d'ouverture tant que dure le combat. À la sortie, on revient à
 -- un vrai Show/Hide.
 local combatOpen = false
+local combatFade = false   -- ce combat-ci, la barre s'ouvre par l'opacité
+local closeAfterCombat = false
 local closing = false      -- fondu de fermeture en cours (hors combat)
 
 -- =========================================================
@@ -285,16 +291,17 @@ function NS.MenuShown()
   return menu:IsShown() and not closing
 end
 
-function NS.OpenMenu()
+-- silent : pas de message quand les sacs sont vides (ouverture au survol).
+function NS.OpenMenu(silent)
   if not NS.IsEnabled() then return end
   if InCombatLockdown() then
-    if not menu:IsShown() or #shown == 0 then return end
+    if not combatFade or not menu:IsShown() or #shown == 0 then return end
     combatOpen = true
     FadeIn()
     return
   end
   if not NS.BuildMenu() then
-    NS.Print(L.EMPTY)
+    if not silent then NS.Print(L.EMPTY) end
     return
   end
   menu:Show()
@@ -303,6 +310,12 @@ end
 
 function NS.CloseMenu()
   if InCombatLockdown() then
+    if not combatFade then
+      -- Impossible de la masquer maintenant, et l'effacer laisserait une zone
+      -- invisible qui capte les clics : elle se fermera à la fin du combat.
+      closeAfterCombat = true
+      return
+    end
     combatOpen = false
     FadeOut()
     return
@@ -320,6 +333,12 @@ function NS.CloseMenu()
 end
 
 function NS.ToggleMenu()
+  -- Barre figée : on le dit, plutôt qu'un clic sans effet.
+  if InCombatLockdown() and not combatFade then
+    if NS.MenuShown() then NS.CloseMenu() end
+    if NS.IsEnabled() and not NS.Throttle("menuCombat", 3) then NS.Print(L.COMBAT_LATER) end
+    return
+  end
   if NS.MenuShown() then NS.CloseMenu() else NS.OpenMenu() end
 end
 
@@ -330,16 +349,24 @@ function NS.MenuEnterCombat()
     S.StopTween(menu)
     closing = false
   end
-  if not NS.IsEnabled() or #shown == 0 then return end
-  if not combatOpen then menu:SetAlpha(0) end
-  menu:Show()
+  combatFade = NS.DB().menuInCombat and NS.IsEnabled() and #shown > 0
+  closeAfterCombat = false
+  if combatFade then
+    if not combatOpen then menu:SetAlpha(0) end
+    menu:Show()
+  elseif not combatOpen then
+    menu:Hide()
+    menu:SetAlpha(1)
+  end
 end
 
 -- Appelé sur PLAYER_REGEN_ENABLED : la barre retrouve un état normal.
 function NS.MenuLeaveCombat()
   S.StopTween(menu)
   IconAlpha(1)
-  if combatOpen then menu:SetAlpha(1) else menu:Hide(); menu:SetAlpha(1) end
+  menu:SetAlpha(1)
+  if closeAfterCombat or not combatOpen then menu:Hide() end
+  combatFade, closeAfterCombat = false, false
 end
 
 -- Fermeture au survol sortant, avec un court délai pour laisser au curseur le
