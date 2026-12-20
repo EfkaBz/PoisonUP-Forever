@@ -9,11 +9,11 @@
 --
 -- En combat, le code d'un addon ne peut ni afficher ni masquer la barre (elle
 -- contient des boutons sécurisés), et ce client ne sait pas exécuter les
--- snippets SecureHandler. Avec l'option menuInCombat, la barre est donc
--- affichée, transparente, à l'entrée en combat ; l'ouvrir ou la fermer ne fait
--- alors que changer son opacité. Mais transparente, elle capte toujours les
--- clics : sans l'option (par défaut), une barre fermée reste vraiment masquée
--- pendant le combat. Voir NS.MenuEnterCombat.
+-- snippets SecureHandler. La barre est donc affichée, transparente, à l'entrée
+-- en combat ; l'ouvrir ou la fermer ne fait alors que changer son opacité.
+-- Contrepartie assumée : fermée, elle capte toujours les clics pendant le
+-- combat. NE PAS remettre d'option ni de verrou ici : celui de la 2.1.1
+-- empêchait d'appliquer un poison en combat. Voir NS.MenuEnterCombat.
 
 local ADDON_NAME, NS = ...
 local L = NS.L
@@ -240,7 +240,7 @@ end
 -- fait office d'ouverture tant que dure le combat. À la sortie, on revient à
 -- un vrai Show/Hide.
 local combatOpen = false
-local combatFade = false   -- ce combat-ci, la barre s'ouvre par l'opacité
+local combatFade = false   -- barre posée : elle s'ouvre par l'opacité
 local closeAfterCombat = false
 local closing = false      -- fondu de fermeture en cours (hors combat)
 
@@ -286,15 +286,17 @@ local function FadeOut(done)
   end, done = done })
 end
 
+local function Frozen() return combatFade or InCombatLockdown() end
+
 function NS.MenuShown()
-  if InCombatLockdown() then return menu:IsShown() and combatOpen end
+  if Frozen() then return menu:IsShown() and combatOpen end
   return menu:IsShown() and not closing
 end
 
 -- silent : pas de message quand les sacs sont vides (ouverture au survol).
 function NS.OpenMenu(silent)
   if not NS.IsEnabled() then return end
-  if InCombatLockdown() then
+  if Frozen() then
     if not combatFade or not menu:IsShown() or #shown == 0 then return end
     combatOpen = true
     FadeIn()
@@ -309,7 +311,7 @@ function NS.OpenMenu(silent)
 end
 
 function NS.CloseMenu()
-  if InCombatLockdown() then
+  if Frozen() then
     if not combatFade then
       -- Impossible de la masquer maintenant, et l'effacer laisserait une zone
       -- invisible qui capte les clics : elle se fermera à la fin du combat.
@@ -344,12 +346,15 @@ end
 
 -- Appelé sur PLAYER_REGEN_DISABLED, dernier instant où Show est permis.
 function NS.MenuEnterCombat()
+  -- Déjà posée (NS.PrepareMenu) : la relire la croirait ouverte.
+  if combatFade or InCombatLockdown() then return end
+  if #shown == 0 then NS.BuildMenu() end
   combatOpen = menu:IsShown() and not closing
   if closing then
     S.StopTween(menu)
     closing = false
   end
-  combatFade = NS.DB().menuInCombat and NS.IsEnabled() and #shown > 0
+  combatFade = NS.IsEnabled() and #shown > 0
   closeAfterCombat = false
   if combatFade then
     if not combatOpen then menu:SetAlpha(0) end
@@ -358,6 +363,15 @@ function NS.MenuEnterCombat()
     menu:Hide()
     menu:SetAlpha(1)
   end
+end
+
+-- Appelé à la connexion et après un /reload. Rechargée en plein combat, l'UI ne
+-- reçoit pas PLAYER_REGEN_DISABLED : la barre est posée ici, tant que le jeu
+-- permet encore Show.
+function NS.PrepareMenu()
+  if InCombatLockdown() then return end
+  NS.BuildMenu()
+  if UnitAffectingCombat("player") then NS.MenuEnterCombat() end
 end
 
 -- Appelé sur PLAYER_REGEN_ENABLED : la barre retrouve un état normal.

@@ -480,9 +480,6 @@ local function Build()
       if NS.MenuShown() then NS.OpenMenu() else NS.BuildMenu() end
     end)
 
-    -- Appliqué au prochain combat.
-    Check(cursor, "menuInCombat", L.MENU_COMBAT, 16)
-
     Slider(cursor, "menuSpacing", L.MENU_SPACING, -20, 20, 1, function()
       if NS.MenuShown() then NS.OpenMenu() end
     end, nil, 16)

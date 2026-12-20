@@ -313,6 +313,8 @@ function NS.Boot()
   -- pas laisser l'addon à moitié initialisé et silencieux.
   for _, step in ipairs({
     { "buttons", NS.UpdateButtons },
+    -- Après UpdateButtons : la barre s'ancre au bouton affiché.
+    { "combat menu", NS.PrepareMenu },
     { "quick button", NS.UpdateQuickMacro },
     { "aura frame", NS.UpdateAura },
     { "enchants", NS.CheckEnchants },

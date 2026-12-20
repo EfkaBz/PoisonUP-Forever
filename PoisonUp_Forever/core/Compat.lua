@@ -85,9 +85,6 @@ local DB_DEFAULTS = {
   menuPosition = "RIGHT",   -- une des huit positions autour du bouton
   menuSpacing = 0,          -- -20 à 20
   menuVertical = false,     -- icônes empilées verticalement
-  -- Ouvrir la barre en combat : elle doit alors rester posée, transparente,
-  -- pendant tout le combat, et capte les clics. D'où l'option, coupée d'office.
-  menuInCombat = false,
   tooltipMode = "full",     -- "full" ou "name"
   overwritePresets = false,
   categoryOrder = nil,      -- ordre personnalisé des types (Button Sorting)
@@ -188,6 +185,8 @@ function NS.DB()
   FillDefaults(db, DB_DEFAULTS)
   -- Réglages des versions de mise au point, devenus sans objet.
   db.applyMode, db.modeMigrated, db.wfDiag = nil, nil, nil
+  -- Option de la 2.1.1 qui bloquait la barre en combat : supprimée.
+  db.menuInCombat, db.menuCombatRestored = nil, nil
   -- Angles enregistrés avant la 2.1.1 : convertis deux fois en degrés.
   if type(db.minimapAngle) ~= "number" then
     db.minimapAngle = DB_DEFAULTS.minimapAngle
