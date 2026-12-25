@@ -25,7 +25,6 @@ local GREEN_GLOW = { 0.5, 1, 0.2, 1 }
 local GREEN_SPREAD = 22
 
 local HANDS = {
-  { key = "mh", slot = NS.SLOT_MAINHAND, label = "MAINHAND", windfury = true },
   { key = "mh", slot = NS.SLOT_MAINHAND, label = "MAINHAND" },
   { key = "oh", slot = NS.SLOT_OFFHAND, label = "OFFHAND" },
   { key = "mh", slot = NS.SLOT_MAINHAND, label = "MAINHAND", stone = true },
@@ -77,8 +76,7 @@ for index, hand in ipairs(HANDS) do
   square.badge:SetPoint("BOTTOMLEFT", square, "BOTTOMLEFT", 2, 2)
   square.badge:SetTexCoord(0.07, 0.93, 0.07, 0.93)
   square.badge:SetTexture(
-    (hand.windfury and "Interface\\Icons\\Spell_Nature_Windfury")
-    or (hand.stone and "Interface\\Icons\\INV_Stone_SharpeningStone_01")
+    (hand.stone and "Interface\\Icons\\INV_Stone_SharpeningStone_01")
     or "Interface\\Icons\\Ability_Poisons")
   square.badgeBorder = square:CreateTexture(nil, "OVERLAY", nil, 1)
   square.badgeBorder:SetPoint("TOPLEFT", square.badge, "TOPLEFT", -1, 1)
@@ -153,45 +151,11 @@ end)
 -- =========================================================
 function NS.IndicatorEnabled(hand)
   local db = NS.DB()
-  -- Furie-des-vents : seulement pour les classes de mêlée.
-  if hand.windfury then
-    return db.showWindfuryIndicator and (NS.UsesPoisons() or NS.IsWarrior()) and true or false
-  end
   if hand.stone then return db.showStoneIndicators and true or false end
   -- Guerrier, lanceurs de sorts : pas de poison, donc pas de carrés poison.
   if not NS.UsesPoisons() then return false end
   return true
 end
-
--- Un shaman dans le groupe ou le raid ? Sans lui, pas de totem à attendre.
--- Résultat gardé 5 s : en raid, c'était 40 unités interrogées chaque seconde.
-local shamanCache, shamanCacheAt
-local ScanForShaman
-local function ShamanInGroup()
-  local now = GetTime and GetTime() or 0
-  if shamanCacheAt and now - shamanCacheAt < 5 then return shamanCache end
-  shamanCache, shamanCacheAt = ScanForShaman(), now
-  return shamanCache
-end
-
-function ScanForShaman()
-  if not UnitClass then return false end
-  local _, own = UnitClass("player")
-  if own == "SHAMAN" then return true end
-  -- Sur Forever le totem couvre tout le raid, pas seulement le groupe.
-  local raid = IsInRaid and IsInRaid()
-  for i = 1, raid and 40 or 4 do
-    local unit = (raid and "raid" or "party") .. i
-    if UnitExists and UnitExists(unit) then
-      local ok, _, class = pcall(UnitClass, unit)
-      if ok and not (issecretvalue and issecretvalue(class)) and class == "SHAMAN" then
-        return true
-      end
-    end
-  end
-  return false
-end
-NS.ShamanInGroup = ShamanInGroup
 
 -- =========================================================
 -- GÉOMÉTRIE
@@ -295,9 +259,7 @@ function NS.UpdateIndicators()
     local hand = square.hand
     local watched = (hand.key == "mh") and db.checkMainHand or db.checkOffHand
     local slotState = state[hand.key] or {}
-    if hand.windfury then
-      slotState = slotState.windfury or {}
-    elseif hand.stone then
+    if hand.stone then
       slotState = slotState.stone or {}
     end
     -- Bouclier ou objet tenu en main gauche : traité comme une main vide.
@@ -309,21 +271,12 @@ function NS.UpdateIndicators()
     local lowCharges = charges and chargeThreshold > 0 and charges <= chargeThreshold
     local soon = slotState.active
       and (((slotState.remaining or 0) <= threshold) or lowCharges) and true or false
-    -- Furie-des-vents : buff de raid entretenu par le totem, jamais « bientôt
-    -- expiré » ; il est là (vert) ou il manque (rouge).
-    if hand.windfury then soon = false end
 
     local show, alpha = false, 1
     if not NS.IndicatorEnabled(hand) then
       show = false
     elseif unlocked then
       show = true
-    elseif hand.windfury then
-      -- Totem Furie-des-vents : buff de quelques secondes rafraîchi en
-      -- boucle. Son option suffit (avant, il fallait aussi « toujours
-      -- afficher », et le carré n'apparaissait jamais) : montré dès que le
-      -- totem est actif, ou qu'un shaman est groupé (rouge s'il manque).
-      show = (itemID and (slotState.active or ShamanInGroup())) and true or false
     elseif itemID and watched then
       if always then
         show, alpha = true, soon and fade or 1
@@ -359,25 +312,11 @@ function NS.UpdateIndicators()
           square:SetTrim({ 0.69, 0.54, 0.31 })
           square:SetGlow(GREEN_GLOW, false, GREEN_SPREAD)
         end
-        -- Buff sans durée (totem posé) : pas de minuteur à afficher.
-        square.time:SetText(slotState.remaining and NS.FormatTime(slotState.remaining) or "")
-      elseif slotState.unknown then
-        -- Furie-des-vents en combat : auras secrètes, présence invérifiable.
-        -- On suppose le buff présent (shaman groupé) : vert, comme actif.
-        square.icon:SetDesaturated(false)
-        square:SetTrim({ 0.69, 0.54, 0.31 })
-        square:SetGlow(GREEN_GLOW, false, GREEN_SPREAD)
-        square.time:SetText("")
+        square.time:SetText(NS.FormatTime(slotState.remaining))
       else
         square:SetTrim({ 1, 0.25, 0.2 })
         square:SetGlow({ 1, 0.2, 0.15, 0.8 }, true)
         square.time:SetText("")
-        -- Diagnostic : carré Furie-des-vents rouge, on note dans quel
-        -- contexte (combat, auras secrètes, réponse de chaque ID).
-        if hand.windfury and db.debug and NS.WindfuryProbe then
-          db.wfRed = NS.WindfuryProbe()
-          db.wfRed.inCombat = tostring(inCombat)
-        end
       end
 
       if showCharges and charges then
@@ -393,15 +332,8 @@ function NS.UpdateIndicators()
       end
 
       square:SetAlpha(alpha)
-      -- Rebond : poison / pierre bientôt expiré, ou Furie-des-vents absent
-      -- (shaman groupé mais buff manquant, carré rouge).
-      local bounce
-      if hand.windfury then
-        bounce = not slotState.active and not slotState.unknown
-      else
-        bounce = slotState.active and soon
-      end
-      square:SetBounce(bounce and not unlocked and db.indicatorsBounce ~= false)
+      -- Rebond : poison / pierre bientôt expiré.
+      square:SetBounce(soon and not unlocked and db.indicatorsBounce ~= false)
       square:Show()
       anyVisible = true
     else

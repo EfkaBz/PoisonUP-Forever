@@ -343,10 +343,6 @@ local function Build()
       NS.UpdateIndicatorLayout()
       NS.UpdateIndicators()
     end)
-    Check(cursor, "showWindfuryIndicator", L.IND_WINDFURY, 16, function()
-      NS.UpdateIndicatorLayout()
-      NS.UpdateIndicators()
-    end)
     Check(cursor, "showStoneIndicators", L.IND_STONES, 16, function()
       NS.UpdateIndicatorLayout()
       NS.UpdateIndicators()
@@ -1051,7 +1047,7 @@ SlashCmdList["POISONUPFOREVER"] = function(input)
     Rebuild()
     NS.Print(db.debug and L.DEBUG_ON or L.DEBUG_OFF)
   elseif NS.DebugCommand and NS.DebugCommand(command) then
-    -- status, wf, perf : voir core/Debug.lua
+    -- status, perf : voir core/Debug.lua
   else
     Usage()
   end

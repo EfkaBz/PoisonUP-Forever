@@ -609,26 +609,6 @@ local function ScheduleRefresh()
   end)
 end
 
--- Buffs du joueur : le carré Furie-des-vents suit le totem tout de suite au
--- lieu d'attendre le prochain tic. Regroupé, UNIT_AURA part en rafale en combat.
-local auraPending = false
-local auraFrame = CreateFrame("Frame")
-if auraFrame.RegisterUnitEvent then
-  pcall(auraFrame.RegisterUnitEvent, auraFrame, "UNIT_AURA", "player")
-else
-  NS.RegisterEvents(auraFrame, { "UNIT_AURA" })
-end
-auraFrame:SetScript("OnEvent", function(_, _, unit)
-  if unit ~= "player" or auraPending then return end
-  if not NS.DB().showWindfuryIndicator then return end
-  auraPending = true
-  C_Timer.After(0.25, function()
-    auraPending = false
-    pcall(NS.CheckEnchants)
-    if NS.UpdateIndicators then pcall(NS.UpdateIndicators) end
-  end)
-end)
-
 core:SetScript("OnEvent", function(_, event, arg1)
   -- Seul l'inventaire du joueur nous concerne : l'événement part aussi pour
   -- les autres unités (groupe, joueurs proches).

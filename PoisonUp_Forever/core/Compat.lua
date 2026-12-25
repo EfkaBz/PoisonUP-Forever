@@ -27,8 +27,7 @@ NS.VERSION = (C_AddOns and C_AddOns.GetAddOnMetadata
 NS.ICON = "Interface\\Icons\\Ability_Poisons"
 NS.STONE_ICON = "Interface\\Icons\\INV_Stone_SharpeningStone_01"
 
--- Guerrier : pas de poison, seulement pierres à aiguiser (et totem
--- Furie-des-vents). L'icône principale devient la pierre.
+-- Guerrier : pas de poison, seulement pierres à aiguiser. L'icône principale devient la pierre.
 function NS.IsWarrior()
   local _, class = UnitClass("player")
   return class == "WARRIOR"
@@ -119,7 +118,6 @@ local DB_DEFAULTS = {
   indicatorsOutOfCombat = false, -- carrés « plus de poison / pierre » aussi hors combat
   indicatorsAlways = false,    -- carré « plus de poison » aussi hors combat
   showStoneIndicators = true,  -- deux carrés de plus pour pierre / huile
-  showWindfuryIndicator = true, -- carré du totem Furie-des-vents (main droite)
 
   -- --- Onglet Sets de poison -------------------------------------------
   -- { mh = itemID, oh = itemID } pour chaque modificateur.
@@ -187,6 +185,9 @@ function NS.DB()
   db.applyMode, db.modeMigrated, db.wfDiag = nil, nil, nil
   -- Option de la 2.1.1 qui bloquait la barre en combat : supprimée.
   db.menuInCombat, db.menuCombatRestored = nil, nil
+  -- Suivi du totem Furie-des-vents, retiré en 2.1.3 : ce client cache les
+  -- auras en combat (valeurs secrètes), l'état affiché était trompeur.
+  db.showWindfuryIndicator, db.wfRed = nil, nil
   -- Angles enregistrés avant la 2.1.1 : convertis deux fois en degrés.
   if type(db.minimapAngle) ~= "number" then
     db.minimapAngle = DB_DEFAULTS.minimapAngle
@@ -375,7 +376,8 @@ local function IsPoisonLine(text)
   return words:find(" яд", 1, true) or words:find(" Яд", 1, true) or false
 end
 
--- Le totem Furie-des-vents pose lui aussi un enchantement minuté sur l'arme.
+-- Furie-des-vents peut poser un enchantement minuté sur l'arme. L'addon ne le
+-- suit pas : la ligne est reconnue seulement pour ne pas passer pour une pierre.
 local function IsWindfuryLine(text)
   local lower = text:lower()
   -- Tirets et espaces confondus : « Furie-des-vents », « Furie des vents »...
@@ -385,145 +387,6 @@ local function IsWindfuryLine(text)
     or flat:find("furia del vento", 1, true) or flat:find("fúria dos ventos", 1, true)
     or flat:find("неистовства ветра", 1, true)
     or false
-end
-
--- Identifiants d'enchantement Furie-des-vents (totem 563/564/1783/2638/2639,
--- arme 283/284/525/1669/2636/3785-3787) : repli quand l'infobulle ne le
--- nomme pas.
-local WINDFURY_ENCHANTS = {
-  [563] = true, [564] = true, [1783] = true, [2638] = true, [2639] = true,
-  [283] = true, [284] = true, [525] = true, [1669] = true, [2636] = true,
-  [3785] = true, [3786] = true, [3787] = true,
-}
-NS.WINDFURY_ENCHANTS = WINDFURY_ENCHANTS
-
--- Sur Forever, le totem Furie-des-vents n'est plus un enchantement d'arme de
--- quelques secondes : c'est un buff de raid posé sur le joueur. Et les auras
--- y sont « secrètes » : impossible de parcourir les buffs et de lire leur nom
--- ou leur icône. Seule voie, celle de ForeverAuras : demander chaque ID de
--- sort connu avec C_UnitAuras.GetUnitAuraBySpellID.
--- Relevé en jeu : Forever pose « Totem Furie-des-vents » sous l'ID 10612.
-local WINDFURY_AURAS = {
-  8512, 8515, 8516, 10608, 10609, 10610, 10612, 10613, 10614, 27621, 78159,
-}
--- Noms du buff dans la langue du client, tirés des sorts : repli quand
--- l'identifiant posé par Forever n'est dans aucune liste.
-local WINDFURY_NAME_SPELLS = { 8512, 8232 }
-NS.WINDFURY_AURAS = WINDFURY_AURAS
-
-local function Secret(value)
-  return issecretvalue and issecretvalue(value) or false
-end
-
--- Dernière réponse lisible : quand les auras deviennent secrètes (en combat),
--- l'état connu juste avant est gardé, minuteur compris.
-local lastWindfury, lastWindfuryAt
-
-local function AurasSecret()
-  if not (C_Secrets and C_Secrets.ShouldAurasBeSecret) then return false end
-  local ok, secret = pcall(C_Secrets.ShouldAurasBeSecret)
-  return ok and not Secret(secret) and secret and true or false
-end
-
--- Renvoie { remaining (nil si sans durée), label } ou nil.
-local function WindfuryAura()
-  if not (C_UnitAuras and C_UnitAuras.GetUnitAuraBySpellID) then return nil end
-  local now = GetTime and GetTime() or 0
-  local unreadable = false
-  for _, spellID in ipairs(WINDFURY_AURAS) do
-    local ok, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, "player", spellID)
-    if not ok then
-      -- Appel refusé (auras verrouillées en combat) : illisible, pas absent.
-      unreadable = true
-    elseif aura ~= nil then
-      if Secret(aura) then
-        -- Secrète (en combat) mais renvoyée : le buff EST là, seuls son nom
-        -- et sa durée sont cachés. Avant, c'était pris pour « illisible » et
-        -- le carré restait rouge jusqu'à la fin du combat.
-        lastWindfury, lastWindfuryAt = { label = "Windfury (buff " .. spellID .. ")" }, now
-        return lastWindfury
-      else
-        local expiration = aura.expirationTime
-        local remaining
-        if not Secret(expiration) and type(expiration) == "number" and expiration > 0 then
-          remaining = math.max(0, expiration - now)
-        end
-        local name = aura.name
-        local label = ((not Secret(name) and type(name) == "string") and name or "Windfury")
-          .. " (buff " .. spellID .. ")"
-        lastWindfury, lastWindfuryAt = { remaining = remaining, label = label }, now
-        return lastWindfury
-      end
-    end
-  end
-  -- Aucun identifiant connu : recherche par nom (« Totem Furie-des-vents »,
-  -- « Arme Furie-des-vents »...), quel que soit l'identifiant réel.
-  if C_UnitAuras.GetAuraDataBySpellName and C_Spell and C_Spell.GetSpellName then
-    for _, nameSpell in ipairs(WINDFURY_NAME_SPELLS) do
-      local okName, name = pcall(C_Spell.GetSpellName, nameSpell)
-      if okName and type(name) == "string" and not Secret(name) then
-        local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, "player", name, "HELPFUL")
-        if not ok then
-          unreadable = true
-        elseif aura ~= nil then
-          if Secret(aura) then
-            lastWindfury, lastWindfuryAt = { label = name }, now
-            return lastWindfury
-          else
-            local expiration = aura.expirationTime
-            local remaining
-            if not Secret(expiration) and type(expiration) == "number" and expiration > 0 then
-              remaining = math.max(0, expiration - now)
-            end
-            local id = aura.spellId
-            lastWindfury, lastWindfuryAt = {
-              remaining = remaining,
-              label = name .. " (buff " .. ((not Secret(id) and tostring(id)) or "?") .. ")",
-            }, now
-            return lastWindfury
-          end
-        end
-      end
-    end
-  end
-  -- Rien de lisible alors que les auras sont secrètes : on garde l'état
-  -- d'avant, tant que son minuteur (s'il en a un) n'est pas écoulé.
-  if (unreadable or AurasSecret()) and lastWindfury then
-    local copy = { label = lastWindfury.label .. " (remembered)" }
-    if lastWindfury.remaining then
-      copy.remaining = lastWindfury.remaining - (now - lastWindfuryAt)
-      if copy.remaining <= 0 then return nil end
-    end
-    return copy
-  end
-  -- Auras secrètes (combat) et rien en mémoire : le jeu répond « absent »
-  -- même quand le buff est là. L'état est inconnu, pas absent : second
-  -- retour à true, le carré reste neutre au lieu de clignoter en rouge.
-  if unreadable or AurasSecret() then return nil, true end
-  lastWindfury = nil
-  return nil
-end
-NS.WindfuryAura = WindfuryAura
-
--- Diagnostic : réponse brute de chaque ID, et si les auras sont secrètes.
-function NS.WindfuryProbe()
-  local probe = { time = date and date("%H:%M:%S") or "", ids = {} }
-  local ok, secret = pcall(function() return C_Secrets and C_Secrets.ShouldAurasBeSecret() end)
-  probe.aurasSecret = ok and (Secret(secret) and "secret" or tostring(secret)) or "error"
-  probe.cache = lastWindfury and tostring(lastWindfury.label) or "none"
-  for _, spellID in ipairs(WINDFURY_AURAS) do
-    local okCall, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, "player", spellID)
-    local text
-    if not okCall then text = "error: " .. tostring(aura)
-    elseif aura == nil then text = nil
-    elseif Secret(aura) then text = "secret"
-    else
-      text = "present | name=" .. (Secret(aura.name) and "secret" or tostring(aura.name))
-        .. " | exp=" .. (Secret(aura.expirationTime) and "secret" or tostring(aura.expirationTime))
-    end
-    if text then probe.ids[#probe.ids + 1] = spellID .. " : " .. text end
-  end
-  return probe
 end
 
 -- La durée est lue quelle que soit la langue : « (30 min) », « (30 Min.) »
@@ -626,7 +489,7 @@ local function EnchantsFromTooltip(slot, apiRemaining)
       if remaining then
         local entry = {
           remaining = remaining, charges = charges, label = text,
-          kind = (IsWindfuryLine(text) and "windfury")
+          kind = (IsWindfuryLine(text) and "ignored")
             or (IsPoisonLine(text) and "poison") or "stone",
         }
         timed[#timed + 1] = entry
@@ -642,8 +505,8 @@ local function EnchantsFromTooltip(slot, apiRemaining)
 
   local poisons = {}
   for _, entry in ipairs(timed) do
-    if entry.kind == "windfury" and not found.windfury then
-      found.windfury = entry
+    if entry.kind == "ignored" then
+      found.ignored = true
     elseif entry.kind == "poison" then
       poisons[#poisons + 1] = entry
     end
@@ -700,7 +563,7 @@ function NS.WeaponEnchants()
     -- L'API ne dit pas QUEL enchantement est posé : une pierre seule la fait
     -- répondre « actif ». Dès que l'infobulle trie quelque chose, elle a
     -- donc le dernier mot sur le poison.
-    if tooltip.poison or tooltip.stone or tooltip.windfury then
+    if tooltip.poison or tooltip.stone or tooltip.ignored then
       slot.fromTooltip = true
       if tooltip.poison then
         slot.active, slot.remaining, slot.label = true, tooltip.poison.remaining, tooltip.poison.label
@@ -717,24 +580,6 @@ function NS.WeaponEnchants()
       active = true, remaining = tooltip.stone.remaining,
       charges = tooltip.stone.charges, label = tooltip.stone.label,
     } or { active = false }
-    -- Furie-des-vents (main droite) : le buff de raid de Forever d'abord,
-    -- puis l'ancien enchantement d'arme (infobulle, identifiant de l'API).
-    local wf, wfUnknown
-    -- Les auras ne sont interrogées que si le carré Furie-des-vents est
-    -- activé : onze requêtes par seconde sinon, pour un carré invisible.
-    if inventorySlot == NS.SLOT_MAINHAND then
-      if NS.DB().showWindfuryIndicator then wf, wfUnknown = WindfuryAura() end
-      wf = wf or tooltip.windfury
-      if not wf then
-        local enchantID = (offset == 5) and tonumber(results[4]) or nil
-        if enchantID and WINDFURY_ENCHANTS[enchantID] and results[1] then
-          wf = { remaining = (tonumber(results[2]) or 0) / 1000, label = "enchant " .. enchantID }
-        end
-      end
-    end
-    slot.windfury = wf and {
-      active = true, remaining = wf.remaining, label = wf.label,
-    } or { active = false, unknown = wfUnknown or nil }
     return slot
   end
 

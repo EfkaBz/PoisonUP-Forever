@@ -1,6 +1,6 @@
 -- Debug.lua - PoisonUp (Forever) - par Daeler
 -- Outils de diagnostic, à part du reste : sonde des macros (mode debug) et
--- commandes /poisonup status, wf et perf. Les sorties de diagnostic sont
+-- commandes /poisonup status et perf. Les sorties de diagnostic sont
 -- en anglais, quelle que soit la langue : elles servent aux rapports de bug.
 
 local ADDON_NAME, NS = ...
@@ -27,30 +27,7 @@ end
 -- Renvoie vrai si la commande a été traitée ici.
 function NS.DebugCommand(command)
   local db = NS.DB()
-  if command == "wf" then
-    -- État Furie-des-vents tel que l'addon le voit, à l'instant.
-    local function Show(value)
-      if issecretvalue and issecretvalue(value) then return "secret" end
-      return tostring(value)
-    end
-    local inCombat = InCombatLockdown and InCombatLockdown()
-    local wf = NS.enchantState and NS.enchantState.mh and NS.enchantState.mh.windfury
-    NS.Print("Windfury | combat=" .. Show(inCombat)
-      .. " | shaman=" .. Show(NS.ShamanInGroup and NS.ShamanInGroup())
-      .. " | option=" .. Show(db.showWindfuryIndicator))
-    print("  square (cached state): " .. (wf and (Show(wf.active) .. " " .. Show(wf.label)) or "nil"))
-    local okAura, aura = pcall(NS.WindfuryAura)
-    print("  direct read: " .. (not okAura and ("error " .. Show(aura))
-      or aura and Show(aura.label) or "missing"))
-    local probe = NS.WindfuryProbe and select(2, pcall(NS.WindfuryProbe))
-    if type(probe) == "table" then
-      print("  secret auras: " .. Show(probe.aurasSecret) .. " | memory: " .. Show(probe.cache))
-      for _, line in ipairs(probe.ids or {}) do print("  " .. line) end
-    end
-    for name, err in pairs(db.tickErrors or {}) do
-      print("  |cffff4040error " .. name .. "|r : " .. Show(err))
-    end
-  elseif command == "perf" then
+  if command == "perf" then
     -- Temps passé par étape du minuteur d'une seconde, puis remise à zéro.
     NS.Print(L.PERF_HEADER)
     for name, entry in pairs(NS.perf or {}) do
@@ -83,7 +60,6 @@ function NS.DebugCommand(command)
       end
     end
     -- État des poisons posés, et par quelle voie il a été obtenu.
-    local db = NS.DB()
     print(("  squares: option=%s locked=%s combat=%s shown=%s off hand tracked=%s"):format(
       tostring(db.showIndicators), tostring(db.indicatorsLocked),
       tostring(InCombatLockdown and InCombatLockdown()),
@@ -95,16 +71,14 @@ function NS.DebugCommand(command)
         hand[2], tostring(slot.active), NS.FormatTime(slot.remaining), tostring(slot.charges),
         slot.fromTooltip and "tooltip" or "API",
         slot.label and ("| " .. slot.label) or ""))
-      local wf = slot.windfury or {}
-      print(("    windfury: active=%s %s"):format(
-        tostring(wf.active), wf.label and ("| " .. wf.label) or ""))
       local stone = slot.stone or {}
       print(("    stone/oil: active=%s left=%s %s"):format(
         tostring(stone.active), NS.FormatTime(stone.remaining),
         stone.label and ("| " .. stone.label) or ""))
     end
-    local aura = NS.WindfuryAura and NS.WindfuryAura()
-    print("  windfury buff: " .. (aura and aura.label or "none"))
+    for name, err in pairs(db.tickErrors or {}) do
+      print("  |cffff4040error " .. name .. "|r : " .. tostring(err))
+    end
     -- Réponse brute de GetWeaponEnchantInfo, valeur par valeur.
     local raw = { pcall(GetWeaponEnchantInfo) }
     local parts = {}

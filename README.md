@@ -25,7 +25,7 @@ PoisonUp puts every poison, sharpening stone, weightstone and oil from your bags
 - **Poison sets:** save a Default set and Shift, Ctrl and Alt sets. The quick button applies the matching set in one click, depending on the key you hold.
 - **Expiry warnings:** a warning before a poison runs out, when its charges get low and when it is gone, in chat, in the error frame or in a movable alert frame, with an optional sound. Set the threshold in minutes, ignore it while fishing, or only warn in instances, arenas and battlegrounds.
 - **Low stock alert:** a warning when the poisons, stones or oils you use run low in your bags.
-- **Weapon squares:** a small square per weapon that needs a poison, a stone or an oil, with an optional Windfury Totem square when a shaman is in your group.
+- **Weapon squares:** a small square per weapon that needs a poison, a stone or an oil.
 - **In combat:** the button opens and closes the bar, so you can apply poisons mid-fight. While closed in combat, the bar is invisible but its area stays clickable.
 - **Two themes:** Default, with a custom look, or Forever, with the game's own interface.
 - **Customizable:** horizontal or vertical bar, position and spacing, button order, scale, transparency, tooltips, auto-hide in combat.
@@ -68,7 +68,7 @@ PoisonUp réunit tous les poisons, pierres à aiguiser, cailloux et huiles de vo
 - **Sets de poisons :** enregistrez un set par défaut et des sets Maj, Ctrl et Alt. Le bouton rapide applique le set correspondant en un clic, selon la touche maintenue.
 - **Alertes d'expiration :** un avertissement avant la fin d'un poison, quand ses charges baissent et quand il n'y en a plus, dans le chat, dans le cadre d'erreurs ou dans un cadre d'alerte déplaçable, avec un son en option. Seuil réglable en minutes, pause pendant la pêche, ou alertes uniquement en instance, arène et champ de bataille.
 - **Alerte de stock bas :** un avertissement quand les poisons, pierres ou huiles que vous utilisez viennent à manquer dans vos sacs.
-- **Carrés d'arme :** un petit carré par arme sans poison, sans pierre ou sans huile, avec un carré optionnel pour le Totem Furie-des-vents quand un chaman est dans votre groupe.
+- **Carrés d'arme :** un petit carré par arme sans poison, sans pierre ou sans huile.
 - **En combat :** le bouton ouvre et ferme la barre, pour appliquer un poison en plein combat. Fermée pendant un combat, elle est invisible mais sa zone reste cliquable.
 - **Deux thèmes :** Par défaut, avec un habillage personnalisé, ou Forever, avec l'interface du jeu.
 - **Personnalisable :** barre horizontale ou verticale, position et espacement, ordre des boutons, taille, transparence, infobulles, masquage automatique en combat.
