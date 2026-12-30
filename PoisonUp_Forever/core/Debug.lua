@@ -79,6 +79,9 @@ function NS.DebugCommand(command)
     for name, err in pairs(db.tickErrors or {}) do
       print("  |cffff4040error " .. name .. "|r : " .. tostring(err))
     end
+    for name, err in pairs(NS.previousErrors or {}) do
+      print("  |cff888888previous session error " .. name .. "|r : " .. tostring(err))
+    end
     -- Réponse brute de GetWeaponEnchantInfo, valeur par valeur.
     local raw = { pcall(GetWeaponEnchantInfo) }
     local parts = {}

@@ -293,6 +293,10 @@ end
 -- peuvent n'être disponibles qu'à ce moment-là.
 function NS.Boot()
   NS.dirty = true
+  -- Erreurs du minuteur : celles de la session précédente restent lisibles une
+  -- fois (/poisonup status), puis disparaissent au chargement suivant.
+  local db = NS.DB()
+  NS.previousErrors, db.tickErrors = db.tickErrors, nil
   -- Les réglages sont lus : on passe à la langue choisie, s'il y en a une,
   -- et au thème choisi (avant qu'aucune fenêtre ne soit construite).
   if NS.ApplyLocale then NS.ApplyLocale(NS.DB().language) end

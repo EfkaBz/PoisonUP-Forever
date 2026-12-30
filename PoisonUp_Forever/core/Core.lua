@@ -681,7 +681,8 @@ local function SafeStep(name, fn)
   end
   if not ok and not tickErrors[name] then
     tickErrors[name] = true
-    -- Gardée aussi dans les variables sauvegardées, lisible après un /reload.
+    -- Gardée aussi dans les variables sauvegardées, lisible après un /reload
+    -- (une seule fois : voir NS.Boot).
     local db = NS.DB()
     db.tickErrors = db.tickErrors or {}
     db.tickErrors[name] = tostring(err)
