@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: PoisonUp (Forever)
 ## Author: Daeler
-## Version: 2.1.4
+## Version: 2.1.5
 ## SavedVariables: PoisonUpDB_Forever
 ## SavedVariablesPerCharacter: PoisonUpCharDB_Forever
 ## IconTexture: Interface\AddOns\PoisonUp_Forever\data\poisonup_icon
@@ -42,4 +42,5 @@ ui\Button.lua
 ui\Quick.lua
 ui\Aura.lua
 ui\Indicators.lua
+ui\Bug.lua
 ui\Options.lua

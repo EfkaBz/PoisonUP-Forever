@@ -154,11 +154,13 @@ local function Build()
     theme:SetHeight(22)
     language:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, -30)
     theme:SetPoint("RIGHT", language, "LEFT", -8, 0)
+    NS.BugButton(panel):SetPoint("RIGHT", theme, "LEFT", -8, 0)
   else
     language:SetHeight(22)
     theme:SetHeight(22)
     language:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -40, -8)
     theme:SetPoint("TOPRIGHT", language, "BOTTOMRIGHT", 0, -3)
+    NS.BugButton(panel):SetPoint("BOTTOMLEFT", 16, 16)
   end
 
   -- Le thème change la construction des fenêtres : on recharge l'interface.
@@ -979,6 +981,7 @@ local function Usage()
     { "/poisonup status", L.HELP_STATUS },
     { "/poisonup debug", L.HELP_DEBUG },
     { "/poisonup version [on|off]", L.HELP_VERSION },
+    { "/poisonup bug", NS.BugText("report") },
   }) do
     print("  |cffffd100" .. line[1] .. "|r - " .. line[2])
   end
@@ -1032,6 +1035,8 @@ SlashCmdList["POISONUPFOREVER"] = function(input)
     NS.Print(L.RESET)
   elseif command == "version" then
     NS.VersionCommand(argument)
+  elseif command == "bug" then
+    NS.ReportBug()
   elseif command == "sets" then
     for _, key in ipairs(NS.PRESET_KEYS) do
       print("  " .. L["PRESET_" .. key:upper()] .. " : "
